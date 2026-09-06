@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抖音远程登录面板</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0d0d0d;
+    color: #e8e8e8;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 4px 14px; border-bottom: 1px solid #222; margin-bottom: 14px;
+  }
+  header h1 { font-size: 17px; color: #fff; font-weight: 600; }
+  header h1 span { color: #25f4ee; }
+  .badges { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .badge {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    background: #1a1a1a; border: 1px solid #2e2e2e; color: #aaa;
+  }
+  .badge.ok { color: #25f4ee; border-color: #25f4ee33; background: #25f4ee11; }
+  .badge.err { color: #ff5c5c; border-color: #ff5c5c33; background: #ff5c5c11; }
+  .badge.warn { color: #ffb545; border-color: #ffb54533; background: #ffb54511; }
+  .badge.go-console {
+    color: #25f4ee; border-color: #25f4ee66; background: #25f4ee22;
+    text-decoration: none; font-weight: 600; cursor: pointer;
+    transition: background .15s;
+  }
+  .badge.go-console:hover { background: #25f4ee33; }
+  .badge.go-console:active { opacity: 0.7; }
+
+  .stage {
+    background: #111; border: 1px solid #222; border-radius: 12px;
+    overflow: hidden; position: relative;
+  }
+  .stage .screen {
+    width: 100%; display: block; min-height: 300px; background: #000;
+    object-fit: contain;
+  }
+  .stage .ph {
+    min-height: 300px; display: flex; align-items: center; justify-content: center;
+    color: #555; font-size: 14px; flex-direction: column; gap: 8px;
+  }
+  .stage .ph .dot { width: 10px; height: 10px; border-radius: 50%; background: #25f4ee; animation: blink 1.2s infinite; }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  .stage .corner {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,0.72); border: 1px solid #333; border-radius: 8px;
+    font-size: 12px; color: #aaa; padding: 5px 10px; backdrop-filter: blur(4px);
+  }
+  .toast {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    background: #1c1c1c; border: 1px solid #25f4ee55; color: #25f4ee;
+    padding: 10px 20px; border-radius: 10px; font-size: 14px; z-index: 99;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6); display: none;
+  }
+  .toast.show { display: block; animation: fadein .25s; }
+  @keyframes fadein { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } }
+
+  .tools { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .card {
+    background: #111; border: 1px solid #222; border-radius: 12px; padding: 14px;
+  }
+  .card h2 { font-size: 14px; color: #fff; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .card h2 em { font-style: normal; color: #25f4ee; }
+  .btn {
+    display: inline-block; background: #25f4ee; color: #000; border: none;
+    padding: 9px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;
+    cursor: pointer; transition: opacity .15s;
+  }
+  .btn:active { opacity: 0.7; }
+  .btn.ghost { background: #1a1a1a; color: #ccc; border: 1px solid #2e2e2e; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .tip { font-size: 12px; color: #666; margin-top: 8px; line-height: 1.6; }
+  .tip b { color: #999; }
+  textarea {
+    width: 100%; height: 90px; background: #0a0a0a; border: 1px solid #2e2e2e;
+    border-radius: 8px; color: #e8e8e8; font-size: 12px; padding: 10px;
+    resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.5;
+  }
+  textarea:focus { outline: none; border-color: #25f4ee66; }
+  .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; flex-wrap: wrap; }
+  .status-line { font-size: 12px; color: #666; margin-top: 10px; line-height: 1.7; }
+  .status-line b { color: #ccc; font-weight: 500; }
+
+  @media (max-width: 720px) {
+    .tools { grid-template-columns: 1fr; }
+  }
+
+  /* ============================================================
+     v2.0 视觉升级层（暗夜科技风 · 覆盖式，不影响结构与逻辑）
+     ============================================================ */
+  :root{
+    --dy:#25f4ee; --dy2:#fe2c55; --dy3:#4f7cff;
+    --dbg:#070a12; --dpanel:rgba(255,255,255,.03);
+    --dline:rgba(255,255,255,.08); --dline2:rgba(255,255,255,.16);
+    --dtxt:#e6edf7; --dtxt2:#8b98b4; --dtxt3:#5b6b8c;
+  }
+  body{
+    background:var(--dbg); color:var(--dtxt);
+    background-image:
+      radial-gradient(1000px 520px at 85% -10%, rgba(79,124,255,.14), transparent 60%),
+      radial-gradient(800px 460px at -10% 110%, rgba(254,44,85,.10), transparent 55%),
+      radial-gradient(600px 340px at 50% 50%, rgba(37,244,238,.05), transparent 60%);
+    background-attachment:fixed;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(37,244,238,.028) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37,244,238,.028) 1px, transparent 1px);
+    background-size:44px 44px;
+    mask-image:radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 75%);
+    -webkit-mask-image:radial-gradient(ellipse 90% 70% at 50% 0%, #000 30%, transparent 75%);
+  }
+  .wrap{max-width:1140px}
+  header{
+    border-bottom:1px solid rgba(37,244,238,.12);
+    background:rgba(11,16,28,.55);
+    backdrop-filter:blur(16px) saturate(1.2);
+    -webkit-backdrop-filter:blur(16px) saturate(1.2);
+    border-radius:14px; padding:14px 18px;
+    box-shadow:0 8px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03);
+  }
+  header h1{font-size:18px; letter-spacing:.3px}
+  header h1 span{
+    background:linear-gradient(135deg, var(--dy), var(--dy3));
+    -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .badges{gap:8px}
+  .badge{
+    background:rgba(255,255,255,.04); border:1px solid var(--dline); color:var(--dtxt2);
+    backdrop-filter:blur(6px); transition:all .18s ease;
+  }
+  .badge.ok{color:var(--dy); border-color:rgba(37,244,238,.4); background:rgba(37,244,238,.08)}
+  .badge.err{color:var(--dy2); border-color:rgba(254,44,85,.4); background:rgba(254,44,85,.08)}
+  .badge.warn{color:#ffb545; border-color:rgba(255,181,69,.35); background:rgba(255,181,69,.08)}
+  .badge.go-console{
+    color:#fff; border-color:rgba(37,244,238,.5);
+    background:linear-gradient(135deg, rgba(37,244,238,.22), rgba(79,124,255,.18));
+  }
+  .badge.go-console:hover{background:linear-gradient(135deg, rgba(37,244,238,.38), rgba(79,124,255,.3)); box-shadow:0 0 18px rgba(37,244,238,.3)}
+  .stage{
+    background:linear-gradient(170deg, #0e1424, #0a0e1a);
+    border:1px solid rgba(37,244,238,.12); border-radius:16px;
+    box-shadow:0 16px 44px rgba(0,0,0,.45), 0 0 0 1px rgba(37,244,238,.05), 0 0 60px rgba(37,244,238,.05);
+  }
+  .stage .screen{background:#000}
+  .stage .ph{color:var(--dtxt3)}
+  .stage .ph .dot{background:var(--dy); box-shadow:0 0 14px var(--dy)}
+  .stage .corner{
+    background:rgba(7,10,18,.8); border:1px solid rgba(37,244,238,.15); color:var(--dtxt2);
+    backdrop-filter:blur(8px); border-radius:9px;
+  }
+  .toast{
+    background:rgba(14,20,36,.92); border:1px solid rgba(37,244,238,.5); color:var(--dy);
+    border-radius:12px; backdrop-filter:blur(10px);
+    box-shadow:0 12px 36px rgba(0,0,0,.55);
+  }
+  .tools{gap:16px; margin-top:16px}
+  .card{
+    background:linear-gradient(165deg, rgba(255,255,255,.045), rgba(255,255,255,.015));
+    border:1px solid rgba(28,39,64,.9); border-radius:16px;
+    padding:18px; position:relative; overflow:hidden;
+    backdrop-filter:blur(10px);
+    transition:border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  }
+  .card::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:1px;
+    background:linear-gradient(90deg, transparent, rgba(37,244,238,.5), transparent);
+  }
+  .card::after{
+    content:""; position:absolute; right:-40px; top:-40px; width:110px; height:110px;
+    border-radius:50%; background:radial-gradient(circle, rgba(37,244,238,.08), transparent 70%);
+    pointer-events:none;
+  }
+  .card:hover{border-color:rgba(37,244,238,.25); transform:translateY(-2px); box-shadow:0 14px 34px rgba(0,0,0,.32), 0 0 24px rgba(37,244,238,.05)}
+  .card h2{font-size:14.5px; position:relative; z-index:1}
+  .card h2 em{
+    font-style:normal; display:inline-flex; align-items:center; justify-content:center;
+    width:22px; height:22px; border-radius:7px; font-size:12px; font-weight:800;
+    color:#04121a; background:linear-gradient(135deg, var(--dy), #4f7cff);
+    box-shadow:0 2px 10px rgba(37,244,238,.4);
+  }
+  .btn{
+    background:linear-gradient(135deg, #12d6d0, #0ea5e9);
+    border:none; border-radius:10px; color:#04121a; font-weight:800;
+    box-shadow:0 4px 16px rgba(37,244,238,.28);
+    transition:all .18s ease; position:relative; overflow:hidden;
+  }
+  .btn:hover{filter:brightness(1.12); box-shadow:0 6px 22px rgba(37,244,238,.45); transform:translateY(-1px)}
+  .btn:active{transform:scale(.97)}
+  .btn::after{
+    content:""; position:absolute; left:-60%; top:0; bottom:0; width:36%;
+    background:linear-gradient(100deg, transparent, rgba(255,255,255,.35), transparent);
+    transform:skewX(-20deg); animation:btnShine 3.4s ease-in-out infinite;
+  }
+  @keyframes btnShine{0%,70%{left:-60%}100%{left:130%}}
+  .btn.ghost{
+    background:rgba(255,255,255,.04); color:var(--dtxt2); border:1px solid var(--dline);
+    box-shadow:none; font-weight:600;
+  }
+  .btn.ghost:hover{background:rgba(37,244,238,.08); color:var(--dtxt); border-color:rgba(37,244,238,.35); filter:none; transform:none; box-shadow:none}
+  .tip{color:var(--dtxt3); font-size:12px}
+  .tip b{color:var(--dtxt2)}
+  textarea{
+    background:rgba(0,0,0,.35); border:1px solid var(--dline); border-radius:10px;
+    color:var(--dtxt); transition:border-color .2s, box-shadow .2s, background .2s;
+  }
+  textarea:focus{border-color:var(--dy); box-shadow:0 0 0 3px rgba(37,244,238,.12), 0 0 18px rgba(37,244,238,.08); background:rgba(37,244,238,.03)}
+  .row{gap:10px}
+  .status-line{color:var(--dtxt3); font-size:12.5px; padding:10px 4px}
+  .status-line b{color:var(--dtxt)}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:linear-gradient(180deg, #243252, #1a2740); border-radius:6px}
+  ::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg, #2e4066, #243252)}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>抖音远程登录面板 <span>·</span> 内置浏览器直连</h1>
+    <div class="badges">
+      <span class="badge" id="bAuth">登录态检测中</span>
+      <span class="badge" id="bBrw">浏览器检测中</span>
+      <a class="badge go-console" id="goConsole" href="./console#browser">进入完整浏览器面板 →</a>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="ph" id="ph"><span class="dot"></span><span>正在连接服务器浏览器…</span></div>
+    <img id="screen" class="screen" style="display:none" alt="实时画面">
+    <div class="corner" id="corner">画面刷新中</div>
+  </div>
+
+  <div class="tools">
+    <div class="card">
+      <h2><em>①</em> 扫码登录</h2>
+      <div class="row">
+        <button class="btn" id="btnOpen">打开抖音登录页</button>
+        <button class="btn ghost" id="btnRefresh">刷新画面</button>
+      </div>
+      <div class="tip">
+        点击后服务器内置浏览器会打开抖音登录页，画面实时显示在左侧。<br>
+        <b>用抖音 App 扫码</b>，成功后登录态自动落盘，无需任何额外操作。<br>
+        若页面弹出滑块/字元验证（机房 IP 风控），<b><a href="./console#browser" style="color:#25f4ee">进入完整浏览器面板</a></b> 可直接在画面上触摸/拖动操作验证——画面是真实浏览器的实时画面。
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><em>②</em> Cookie 导入（备用通道）</h2>
+      <textarea id="cookieBox" placeholder="粘贴浏览器 Cookie，例如：sessionid=xxx; passport_csrf_token=yyy; ..."></textarea>
+      <div class="row">
+        <button class="btn" id="btnCookie">注入 Cookie 登录</button>
+      </div>
+      <div class="tip">
+        从电脑/手机浏览器登录抖音网页版后，在开发者工具 Console 执行 <b>document.cookie</b> 复制全部内容粘贴到这里。<br>
+        注：HttpOnly 字段（如 sessionid）用 document.cookie 拿不全，优先用扫码通道。
+      </div>
+    </div>
+  </div>
+
+  <div class="status-line" id="statusLine">等待连接…</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  var base = location.pathname.replace(/\/panel$/, "");
+  var $ = function (id) { return document.getElementById(id); };
+  var img = $("screen"), ph = $("ph"), corner = $("corner");
+  var toastTimer = null;
+
+  function toast(msg, ok) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.style.borderColor = ok === false ? "#ff5c5c55" : "#25f4ee55";
+    t.style.color = ok === false ? "#ff5c5c" : "#25f4ee";
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  async function api(path, opts) {
+    var res = await fetch(base + path, opts);
+    return await res.json().catch(function () { return {}; });
+  }
+
+  var lastTs = 0, failCnt = 0;
+  async function refreshShot(manual) {
+    try {
+      var r = await api("/screenshot");
+      if (r.ok && r.image) {
+        var ts = r.ts || 0;
+        if (ts >= lastTs || manual) {
+          lastTs = ts;
+          img.src = "data:image/jpeg;base64," + r.image;
+          if (img.style.display === "none") {
+            img.style.display = "block";
+            ph.style.display = "none";
+          }
+          corner.textContent = "画面已更新 " + new Date().toLocaleTimeString();
+        }
+        failCnt = 0;
+      } else {
+        failCnt++;
+        if (failCnt > 2) corner.textContent = "浏览器未启动，点「打开抖音登录页」";
+      }
+    } catch (e) {
+      failCnt++;
+      corner.textContent = "连接异常，重试中…";
+    }
+  }
+
+  var authed = false, brwStarted = false;
+  async function pollStatus() {
+    try {
+      var r = await api("/status");
+      authed = !!r.authenticated;
+      brwStarted = !!r.browser_started;
+      var ba = $("bAuth"), bb = $("bBrw");
+      ba.className = "badge " + (authed ? "ok" : "err");
+      ba.textContent = authed ? "已登录" : "未登录";
+      bb.className = "badge " + (brwStarted ? "ok" : "warn");
+      bb.textContent = brwStarted ? "浏览器在线" : "浏览器未启动";
+      if (authed) {
+        $("statusLine").innerHTML = "✅ <b>登录成功</b> · 登录态已保存 · 监听任务运行中，可以关闭本页面";
+        toast("登录成功，登录态已保存", true);
+      } else {
+        $("statusLine").innerHTML =
+          "浏览器：" + (brwStarted ? "在线" : "未启动") +
+          " · 登录态：未登录 · 建议先点「打开抖音登录页」" +
+          (brwStarted ? "" : "，等待浏览器启动后画面会自动出现");
+      }
+    } catch (e) {
+      $("statusLine").textContent = "状态接口连接失败，检查 AstrBot 是否在线";
+    }
+  }
+
+  $("btnOpen").addEventListener("click", function () {
+    var b = this; b.disabled = true; b.textContent = "正在打开…";
+    api("/open_login").then(function (r) {
+      toast(r.ok ? "已打开抖音登录页，画面即将更新" : (r.message || "打开失败"), !!r.ok);
+      setTimeout(function () { refreshShot(true); }, 1500);
+    }).catch(function () {
+      toast("请求失败", false);
+    }).finally(function () {
+      b.disabled = false; b.textContent = "打开抖音登录页";
+    });
+  });
+
+  $("btnRefresh").addEventListener("click", function () {
+    refreshShot(true);
+  });
+
+  $("btnCookie").addEventListener("click", function () {
+    var cookie = $("cookieBox").value.trim();
+    if (!cookie) { toast("先粘贴 Cookie 再注入", false); return; }
+    var b = this; b.disabled = true; b.textContent = "注入中…";
+    api("/cookie_login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cookie: cookie })
+    }).then(function (r) {
+      toast(r.ok ? ("注入成功：" + (r.message || "")) : (r.message || "注入失败"), !!r.ok);
+      if (r.ok) { $("cookieBox").value = ""; setTimeout(pollStatus, 2000); }
+    }).catch(function () {
+      toast("请求失败", false);
+    }).finally(function () {
+      b.disabled = false; b.textContent = "注入 Cookie 登录";
+    });
+  });
+
+  setInterval(function () { refreshShot(false); }, 2000);
+  setInterval(pollStatus, 4000);
+  pollStatus();
+  refreshShot(false);
+})();
+</script>
+</body>
+</html>
