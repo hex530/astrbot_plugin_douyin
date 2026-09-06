@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>抖音私信 Bot · 控制台</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+          <path d="M9 3v10.5a3.5 3.5 0 1 1-2-3.13" stroke="#25F4EE" stroke-width="2" stroke-linecap="round"/>
+          <path d="M9 3c.5 3 2.8 5.2 6 5.5" stroke="#FE2C55" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="17" cy="6.5" r="2.2" stroke="#25F4EE" stroke-width="2"/>
+        </svg>
+      </div>
+      <div class="logo-text">
+        <div class="logo-name">抖音私信 Bot</div>
+        <div class="logo-sub">DOUYIN CONSOLE</div>
+      </div>
+    </div>
+    <nav class="nav">
+      <a class="nav-item active" data-page="dashboard">
+        <span class="nav-ico">◎</span>总览
+      </a>
+      <a class="nav-item" data-page="dms">
+        <span class="nav-ico">✉</span>私信
+      </a>
+      <a class="nav-item" data-page="search">
+        <span class="nav-ico">⌕</span>搜索
+      </a>
+      <a class="nav-item" data-page="hot">
+        <span class="nav-ico">🔥</span>热榜
+      </a>
+      <a class="nav-item" data-page="video">
+        <span class="nav-ico">▶</span>视频解析
+      </a>
+      <a class="nav-item" data-page="comments">
+        <span class="nav-ico">💬</span>评论
+      </a>
+      <a class="nav-item" data-page="download">
+        <span class="nav-ico">⇩</span>下载直链
+      </a>
+      <a class="nav-item" data-page="me">
+        <span class="nav-ico">🏠</span>我的主页
+      </a>
+      <a class="nav-item" data-page="user">
+        <span class="nav-ico">👤</span>用户
+      </a>
+      <a class="nav-item" data-page="browser">
+        <span class="nav-ico">🌐</span>远程浏览器
+      </a>
+      <a class="nav-item" data-page="settings">
+        <span class="nav-ico">⚙</span>设置
+      </a>
+    </nav>
+    <div class="sidebar-foot">
+      <div class="login-pill" id="loginPill"><span class="dot"></span>检测中</div>
+      <div class="ver">v0.5.12</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- 总览 -->
+    <section class="page active" id="page-dashboard">
+      <div class="page-head">
+        <h1>总览</h1>
+        <p>抖音分身运行状态一目了然</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">登录状态</div>
+          <div class="stat-big" id="st-auth">—</div>
+          <div class="stat-tip" id="st-auth-tip">点击下方按钮扫码登录</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">私信监听</div>
+          <div class="stat-big" id="st-listen">—</div>
+          <div class="stat-tip">轮询间隔 <span id="st-interval">—</span> 秒</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">跟踪会话</div>
+          <div class="stat-big" id="st-conv">—</div>
+          <div class="stat-tip">已建立快照的私信会话</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">互通桥联动</div>
+          <div class="stat-big" id="st-bridge">—</div>
+          <div class="stat-tip">跨平台统一消息流</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>视频识别模型</h2>
+          <span class="tag" id="vision-tag">auto</span>
+        </div>
+        <p class="panel-desc" id="vision-desc">—</p>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-qr">扫码登录</button>
+          <button class="btn danger ghost" id="btn-logout">退出登录</button>
+          <button class="btn ghost" id="btn-refresh-status">刷新状态</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>快速入口</h2></div>
+        <div class="quick-grid">
+          <div class="quick-item" data-go="dms"><span class="q-ico">✉</span>看私信</div>
+          <div class="quick-item" data-go="search"><span class="q-ico">⌕</span>搜视频</div>
+          <div class="quick-item" data-go="hot"><span class="q-ico">🔥</span>看热榜</div>
+          <div class="quick-item" data-go="video"><span class="q-ico">▶</span>解析视频</div>
+          <div class="quick-item" data-go="download"><span class="q-ico">⇩</span>取直链</div>
+          <div class="quick-item" data-go="user"><span class="q-ico">👤</span>查用户</div>
+          <div class="quick-item" data-go="settings"><span class="q-ico">⚙</span>调设置</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 私信 -->
+    <section class="page" id="page-dms">
+      <div class="page-head">
+        <h1>私信</h1>
+        <p>账号会话列表与聊天记录</p>
+        <div class="btn-row right">
+          <button class="btn ghost" id="btn-dms-refresh">刷新会话</button>
+        </div>
+      </div>
+      <div class="dm-wrap">
+        <div class="dm-list" id="dm-list">
+          <div class="empty-hint">加载中…</div>
+        </div>
+        <div class="dm-chat hidden" id="dm-chat">
+          <div class="dm-chat-head">
+            <button class="btn ghost small" id="btn-dm-back">← 返回</button>
+            <h2 id="dm-chat-name">会话</h2>
+            <button class="btn ghost small" id="btn-dm-refresh">刷新</button>
+          </div>
+          <div class="dm-msgs" id="dm-msgs">
+            <div class="empty-hint">点击左侧会话查看聊天记录</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 搜索 -->
+    <section class="page" id="page-search">
+      <div class="page-head">
+        <h1>视频搜索</h1>
+        <p>关键词检索抖音热门视频</p>
+      </div>
+      <div class="search-bar">
+        <input id="search-input" type="text" placeholder="输入关键词，比如：美食、旅行、猫…" />
+        <button class="btn primary" id="btn-search">搜索</button>
+      </div>
+      <div class="result-grid" id="search-result">
+        <div class="empty-hint">输入关键词开始搜索</div>
+      </div>
+    </section>
+
+    <!-- 热榜 -->
+    <section class="page" id="page-hot">
+      <div class="page-head">
+        <h1>实时热榜</h1>
+        <p>抖音热点榜 TOP10</p>
+      </div>
+      <div class="panel">
+        <div class="btn-row right">
+          <button class="btn ghost" id="btn-hot-refresh">刷新热榜</button>
+        </div>
+        <div class="hot-list" id="hot-list">
+          <div class="empty-hint">加载中…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 视频解析 -->
+    <section class="page" id="page-video">
+      <div class="page-head">
+        <h1>视频解析</h1>
+        <p>解析视频信息 + AI 画面识别</p>
+      </div>
+      <div class="search-bar">
+        <input id="video-input" type="text" placeholder="粘贴抖音视频链接，如 v.douyin.com/xxx…" />
+        <button class="btn primary" id="btn-video">解析</button>
+      </div>
+      <div id="video-result"></div>
+    </section>
+
+    <!-- 评论 -->
+    <section class="page" id="page-comments">
+      <div class="page-head">
+        <h1>视频评论</h1>
+        <p>抓取视频热门评论</p>
+      </div>
+      <div class="search-bar">
+        <input id="comments-input" type="text" placeholder="粘贴抖音视频链接…" />
+        <button class="btn primary" id="btn-comments">抓评论</button>
+      </div>
+      <div class="comment-list" id="comments-result">
+        <div class="empty-hint">输入视频链接抓取热门评论</div>
+      </div>
+    </section>
+
+    <!-- 下载直链 -->
+    <section class="page" id="page-download">
+      <div class="page-head">
+        <h1>无水印直链</h1>
+        <p>一键解析视频 CDN 直链</p>
+      </div>
+      <div class="search-bar">
+        <input id="download-input" type="text" placeholder="粘贴抖音视频链接…" />
+        <button class="btn primary" id="btn-download">解析直链</button>
+      </div>
+      <div id="download-result"></div>
+    </section>
+
+    <!-- 我的主页 -->
+    <section class="page" id="page-me">
+      <div class="page-head">
+        <h1>我的主页</h1>
+        <p>自己的主页资料、作品/点赞/收藏、主动行为记录</p>
+      </div>
+      <div class="me-profile panel" id="me-profile">
+        <div class="empty-hint">加载中…</div>
+      </div>
+      <div class="me-tabs" id="me-tabs" style="display:none">
+        <button class="me-tab active" data-tab="post">作品</button>
+        <button class="me-tab" data-tab="like">点赞</button>
+        <button class="me-tab" data-tab="favorite">收藏</button>
+        <span class="me-tab-spacer"></span>
+        <button class="btn small" id="btn-me-rename">✏ 改昵称</button>
+      </div>
+      <div class="result-grid" id="me-works">
+        <div class="empty-hint">点上方 tab 查看作品/点赞/收藏</div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-head">
+          <h2>主动行为记录</h2>
+          <span class="tag">养号引擎</span>
+        </div>
+        <div id="me-activity">
+          <div class="empty-hint">加载中…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 用户 -->
+    <section class="page" id="page-user">
+      <div class="page-head">
+        <h1>用户资料</h1>
+        <p>主页资料 + 作品一览</p>
+      </div>
+      <div class="search-bar">
+        <input id="user-input" type="text" placeholder="粘贴用户主页链接或 sec_uid…" />
+        <button class="btn primary" id="btn-user">查询</button>
+      </div>
+      <div id="user-result"></div>
+    </section>
+
+    <!-- 远程浏览器 -->
+    <section class="page" id="page-browser">
+      <div class="page-head">
+        <h1>远程浏览器</h1>
+        <p>服务器内置 Chromium 实时画面，像用本地浏览器一样操作</p>
+      </div>
+
+      <div class="brw-wrap">
+        <!-- 浏览器工具栏 -->
+        <div class="brw-toolbar">
+          <button class="brw-btn" id="btn-brw-back" title="后退">←</button>
+          <button class="brw-btn" id="btn-brw-fwd" title="前进">→</button>
+          <button class="brw-btn" id="btn-brw-reload" title="刷新">⟳</button>
+          <button class="brw-btn" id="btn-brw-shot" title="刷新画面截图">📷</button>
+          <button class="brw-btn" id="btn-brw-home" title="抖音首页">⌂</button>
+          <input class="brw-address" id="brw-address" type="text" placeholder="输入网址，如 www.douyin.com，回车跳转" spellcheck="false" />
+          <button class="brw-btn" id="btn-brw-open" title="打开抖音登录页">登录页</button>
+          <span class="brw-sep"></span>
+          <button class="brw-btn" id="btn-brw-zoomin" title="放大画面">＋</button>
+          <button class="brw-btn" id="btn-brw-zoomout" title="缩小画面">－</button>
+          <button class="brw-btn" id="btn-brw-zoomreset" title="重置缩放">⤾</button>
+          <span class="brw-zoomval" id="brw-zoomval">100%</span>
+        </div>
+        <!-- 画面 -->
+        <div class="brw-stage" id="brw-stage">
+          <div class="brw-ph" id="brw-ph">
+            <span class="dot"></span><span>正在连接服务器浏览器…</span>
+          </div>
+          <img id="brw-screen" class="brw-screen" alt="远程浏览器实时画面" draggable="false">
+          <div class="brw-corner" id="brw-corner">—</div>
+          <div class="brw-tip" id="brw-tip">单击 = 点击 · 按住拖动 = 拖拽（过滑块） · 滚轮/双指滑动 = 滚动 · ＋－缩放画面</div>
+        </div>
+        <!-- 状态栏 -->
+        <div class="brw-statusbar">
+          <span class="bs-item"><span class="bs-dot" id="brw-conn"></span><span id="brw-conn-text">未连接</span></span>
+          <span class="bs-item" id="brw-url">URL: —</span>
+          <span class="bs-item" id="brw-cookie-info">Cookie: —</span>
+          <span class="bs-item" id="brw-auth">登录态: —</span>
+          <span class="bs-spacer"></span>
+          <label class="brw-auto"><input type="checkbox" id="brw-autorefresh" checked> 自动刷新画面</label>
+          <button class="brw-btn small" id="btn-brw-grab" title="抓取当前浏览器 Cookie 并保存登录态">抓取 Cookie</button>
+        </div>
+        <!-- 操作辅助 -->
+        <div class="brw-actions">
+          <span class="ba-label">按键：</span>
+          <button class="brw-btn small" id="btn-brw-enter">回车</button>
+          <button class="brw-btn small" id="btn-brw-esc">Esc</button>
+          <button class="brw-btn small" id="btn-brw-tab">Tab</button>
+          <span class="ba-sep"></span>
+          <span class="ba-label">滚动：</span>
+          <button class="brw-btn small" id="btn-brw-up">↑ 上滚</button>
+          <button class="brw-btn small" id="btn-brw-down">↓ 下滚</button>
+          <button class="brw-btn small" id="btn-brw-clear">清空输入</button>
+        </div>
+        <!-- 文本输入（短信验证码等） -->
+        <div class="brw-actions">
+          <span class="ba-label">输入：</span>
+          <input class="brw-input" id="brw-input" type="text" placeholder="输入短信验证码/手机号，回车或点发送" spellcheck="false" autocomplete="off" />
+          <button class="brw-btn small primary" id="btn-brw-type">发送输入</button>
+          <button class="brw-btn small" id="btn-brw-find">🔍 自动定位输入框</button>
+          <span class="ba-tip" id="brw-focus-tip">点「自动定位输入框」扫描页面输入框，选中后直接输入，不用手点画面</span>
+        </div>
+        <div class="brw-actions" id="brw-input-list-wrap" style="display:none">
+          <span class="ba-label">输入框：</span>
+          <div class="brw-input-list" id="brw-input-list"></div>
+        </div>
+        <p class="panel-desc">提示：这是服务器上真实浏览器的画面。若抖音弹出滑块验证（机房 IP 风控），直接在画面上按住滑块拖过去。登录成功后点「抓取 Cookie」即可保存登录态，之后自动监听私信。</p>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Cookie 快速注入（备用通道）</h2>
+          <span class="tag">双保险</span>
+        </div>
+        <textarea id="brw-cookie" class="brw-cookie" rows="3" placeholder="粘贴 Cookie，例如：sessionid=xxx; passport_csrf_token=yyy; …"></textarea>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-brw-cookie">注入 Cookie 登录</button>
+        </div>
+        <p class="panel-desc">获取方法：电脑浏览器登录抖音网页版 → F12 → Console 执行 document.cookie 复制全部内容。优先用上方远程浏览器扫码登录，Cookie 注入是备用通道。</p>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <h1>设置</h1>
+        <p>修改后点保存，后台立即生效</p>
+      </div>
+      <div class="panel">
+        <div class="set-group">
+          <div class="set-group-title">运行</div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">自动回复</div>
+              <div class="set-desc">私信新消息触发 LLM 自动回复</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-reply"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">互通桥联动</div>
+              <div class="set-desc">抖音消息写入跨平台统一消息流</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-bridge"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">自动启动监听</div>
+              <div class="set-desc">插件加载后自动开始轮询私信</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-autostart"><span></span></label>
+          </div>
+          <div class="set-group-title">智能识别</div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">视频链接自动识别</div>
+              <div class="set-desc">收到私信视频链接自动解析并识别画面</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-videoauto"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">图片自动识别</div>
+              <div class="set-desc">收到私信图片自动下载并识别画面内容</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-imgauto"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">GIF/表情包格式转换</div>
+              <div class="set-desc">识别前自动把 GIF/WebP 转 PNG（GIF 取第一帧），解决模型不支持 image/gif 的报错</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-imgconvert"><span></span></label>
+          </div>
+          <div class="set-group-title">参数</div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">轮询间隔（秒）</div>
+              <div class="set-desc">私信检查频率，默认 20 秒</div>
+            </div>
+            <input class="num-input" id="in-interval" type="number" min="15" max="600" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">回复最大字数</div>
+              <div class="set-desc">单条自动回复长度上限</div>
+            </div>
+            <input class="num-input" id="in-maxlen" type="number" min="50" max="2000" />
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>视频识别模型</h2><span class="tag">Vision</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">模型提供方</div>
+              <div class="set-desc">auto 跟随主聊天模型 / siliconflow 硅基流动 / openai 兼容接口</div>
+            </div>
+            <select id="sel-provider" class="sel-input">
+              <option value="auto">auto · 跟随主模型</option>
+              <option value="siliconflow">siliconflow · 硅基流动</option>
+              <option value="openai">openai · 自定义兼容</option>
+            </select>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">API Key</div>
+              <div class="set-desc">硅基流动或 OpenAI 兼容接口的密钥</div>
+            </div>
+            <input class="text-input" id="in-vision-key" type="password" placeholder="sk-…" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">接口地址</div>
+              <div class="set-desc">留空默认硅基流动 https://api.siliconflow.cn/v1</div>
+            </div>
+            <input class="text-input" id="in-vision-base" type="text" placeholder="https://api.siliconflow.cn/v1" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">模型名称</div>
+              <div class="set-desc">留空默认 Qwen/Qwen2.5-VL-72B-Instruct</div>
+            </div>
+            <input class="text-input" id="in-vision-model" type="text" placeholder="Qwen/Qwen2.5-VL-72B-Instruct" />
+          </div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head"><h2>互动养号</h2><span class="tag">v0.5.12</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">启用互动养号</div>
+              <div class="set-desc">开启后可用 /抖音养号 启动模拟真人互动（点赞/评论/关注/收藏/分享），需有效登录态</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="sw-nurture"><span></span></label>
+          </div>
+          <div class="set-group-title">互动概率</div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">单次时长（分钟）</div>
+              <div class="set-desc">/抖音养号 不指定时长时使用</div>
+            </div>
+            <input class="num-input" id="in-nurture-duration" type="number" min="1" max="600" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">点赞概率</div>
+              <div class="set-desc">每条视频触发点赞的概率，建议 0.2-0.4</div>
+            </div>
+            <input class="num-input" id="in-nurture-like" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">评论概率</div>
+              <div class="set-desc">评论最容易被风控，建议不超过 0.15</div>
+            </div>
+            <input class="num-input" id="in-nurture-comment" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">关注概率</div>
+              <div class="set-desc">关注动作敏感，建议不超过 0.1</div>
+            </div>
+            <input class="num-input" id="in-nurture-follow" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">收藏概率</div>
+              <div class="set-desc">建议 0.1-0.25</div>
+            </div>
+            <input class="num-input" id="in-nurture-collect" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">分享概率</div>
+              <div class="set-desc">分享动作最少触发，建议不超过 0.05</div>
+            </div>
+            <input class="num-input" id="in-nurture-share" type="number" min="0" max="1" step="0.01" />
+          </div>
+          <div class="set-group-title">浏览偏好与上限</div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">浏览关键词</div>
+              <div class="set-desc">逗号分隔，按这些关键词搜索视频来刷；留空刷推荐流</div>
+            </div>
+            <input class="text-input" id="in-nurture-cats" type="text" placeholder="如：美食,科技,旅行" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">单次最大点赞数</div>
+              <div class="set-desc">防止刷过头</div>
+            </div>
+            <input class="num-input" id="in-nurture-maxlike" type="number" min="0" max="500" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">单次最大评论数</div>
+              <div class="set-desc">到达上限后本会话不再评论</div>
+            </div>
+            <input class="num-input" id="in-nurture-maxcomment" type="number" min="0" max="200" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">单次最大关注数</div>
+              <div class="set-desc">关注上限要低，防止被判定机器行为</div>
+            </div>
+            <input class="num-input" id="in-nurture-maxfollow" type="number" min="0" max="100" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">单次最大收藏数</div>
+              <div class="set-desc">到达上限后本会话不再收藏</div>
+            </div>
+            <input class="num-input" id="in-nurture-maxcollect" type="number" min="0" max="200" />
+          </div>
+        </div>
+      </div>
+      <div class="save-bar">
+        <div class="save-hint"><span class="breath-dot"></span>改动后记得保存，后台立即生效</div>
+        <button class="btn primary" id="btn-save-config">保存配置</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- 二维码弹层 -->
+<div class="overlay hidden" id="qr-overlay">
+  <div class="qr-card">
+    <div class="qr-head">
+      <h3>抖音扫码登录</h3>
+      <button class="btn ghost small" id="btn-qr-close">✕</button>
+    </div>
+    <div class="qr-body">
+      <div class="qr-loading" id="qr-loading">二维码生成中…</div>
+      <img id="qr-img" class="hidden" alt="扫码登录" />
+      <div class="qr-mask hidden" id="qr-mask"><span id="qr-mask-text"></span></div>
+      <div class="qr-missing hidden" id="qr-missing">
+        <div class="qr-missing-ico">📵</div>
+        <p class="qr-missing-title">二维码没有出现</p>
+        <p class="qr-missing-desc" id="qr-missing-desc">页面可能被风控拦截，或浏览器需要手动操作验证</p>
+        <div class="btn-row center">
+          <a class="btn primary" id="btn-qr-open-browser" href="./panel" target="_blank">打开远程浏览器界面</a>
+        </div>
+        <p class="qr-missing-hint">远程浏览器是真实浏览器画面，可手动点击/拖动处理滑块验证，再回来扫码</p>
+      </div>
+    </div>
+    </div>
+    <p class="qr-tip" id="qr-tip">用抖音 App 扫一扫</p>
+    <div class="qr-cookie hidden" id="qr-cookie">
+      <textarea id="cookie-input" rows="4" placeholder="粘贴抖音网页版的 Cookie（含 sessionid）"></textarea>
+      <p class="cookie-help">获取方法：电脑浏览器登录抖音网页版 → 按 F12 打开开发者工具 → Application/Cookie → 复制 douyin.com 的所有 Cookie 项（name=value; 形式）</p>
+      <div class="btn-row center">
+        <button class="btn primary" id="btn-cookie-submit">用 Cookie 登录</button>
+        <button class="btn ghost" id="btn-cookie-back">返回</button>
+      </div>
+    </div>
+    <div class="qr-confirm hidden" id="qr-confirm">
+      <div class="qr-confirm-icon">✓</div>
+      <p class="qr-confirm-title">当前账号已登录</p>
+      <p class="qr-confirm-desc">重新扫码会退出当前账号并覆盖登录态，确定继续吗？</p>
+      <div class="btn-row center">
+        <button class="btn primary" id="btn-qr-relogin">退出并重新扫码</button>
+        <button class="btn ghost" id="btn-qr-cancel">取消</button>
+      </div>
+    </div>
+    <div class="btn-row center">
+      <button class="btn ghost" id="btn-qr-refresh">刷新二维码</button>
+      <button class="btn ghost" id="btn-qr-cookie">Cookie 登录</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-box"></div>
+<script src="app.js"></script>
+</body>
+</html>
