@@ -1,0 +1,55 @@
+name: astrbot_plugin_douyin
+display_name: 抖音私信 Bot
+author: 黯渊
+desc: 抖音私信监听 + LLM 自动回复 + 多模态识别（视频/图片，GIF/WebP 等格式自动转 PNG）+ 作品/搜索/评论/热榜 + 互通桥联动 + WUI 内嵌远程浏览器（真浏览器实时画面，点击拖动过滑块，自动抓 Cookie）+ Cookie 自动续期/掉线通知/白名单/防打扰
+version: 0.5.12
+repo: ""
+help: |
+  插件启动后自动后台监听抖音私信，新消息触发 LLM 回复。
+  收到抖音视频链接会自动解析并识别画面内容（支持硅基流动等独立视觉模型）。
+  可以查看私信对方的最新作品、主页资料、视频评论、热搜榜，搜索视频、解析下载直链。
+
+  指令：
+  - /抖音登录   生成扫码登录二维码（发到当前聊天）
+  - /抖音状态   查看登录态和视频识别模型
+  - /抖音退出   清除登录态，停止监听
+  - /抖音作品 [数量]   查看当前会话对方的最新作品（默认 10，最多 20）
+  - /抖音视频 <链接>   识别指定抖音视频（标题 + 画面分析）
+  - /抖音搜索 <关键词> [数量]   搜索抖音视频
+  - /抖音评论 <链接> [数量]   抓取视频热门评论
+  - /抖音下载 <链接>   解析视频无水印直链
+  - /抖音资料   查看当前会话对方的主页资料
+  - /抖音热榜 [数量]   查看抖音热点榜
+
+  配置项（插件设置里填写）：
+  - poll_interval：私信轮询间隔秒数，默认 20
+  - reply_enabled：是否自动回复，默认 true
+  - max_reply_len：单条回复最大字数，默认 500
+  - bridge_enabled：是否写入互通桥统一消息流，默认 true
+  - auto_start：插件加载后自动启动监听，默认 true
+  - video_auto_analyze：私信视频链接自动识别，默认 true
+  - image_auto_analyze：私信图片自动识别，默认 false
+  - image_auto_convert：识别前自动把 GIF/WebP 等转 PNG（默认开，GIF 取第一帧）
+  - whitelist_enabled / whitelist_sessions：会话白名单，默认关
+  - keyword_whitelist_enabled / keyword_whitelist：关键词白名单，默认关
+  - quiet_hours_enabled / quiet_hours_start / quiet_hours_end：防打扰时段，默认关
+  - msg_archive：消息本地存档（messages.db），默认 true
+  - cookie_auto_refresh / cookie_refresh_interval：Cookie 自动续期，默认开/1小时
+  - offline_notify / notify_target：掉线自动通知，默认开（需填通知目标）
+  - offline_relogin：掉线自动重连，默认开
+  - comment_monitor_enabled / comment_monitor_videos / comment_monitor_interval：评论监控，默认关
+  - vision_provider：视频识别模型，auto/siliconflow/openai，默认 auto
+  - vision_api_key：独立视觉模型 API Key（硅基流动等）
+  - vision_base_url：独立视觉模型接口地址（留空用硅基流动）
+  - vision_model：视觉模型名（留空用 Qwen2.5-VL-72B-Instruct）
+
+  互动养号（v0.5.3 新增）：
+  - /抖音养号 [分钟]   启动模拟真人互动养号（点赞/评论/关注/收藏/分享）
+  - /抖音养号停止   停止并输出本次会话报告
+  - /抖音养号状态   查看当前养号进度
+  - nurture_enabled：互动养号总开关，默认开
+  - nurture_duration：单次默认时长（分钟），默认 30
+  - nurture_like_prob / nurture_comment_prob / nurture_follow_prob / nurture_collect_prob / nurture_share_prob：各互动概率，默认 0.3/0.1/0.05/0.15/0.03
+  - nurture_categories：浏览关键词分类（逗号分隔），留空刷推荐流
+  - nurture_max_likes / nurture_max_comments / nurture_max_follows / nurture_max_collects：单次会话互动上限，默认 50/15/8/20
+
