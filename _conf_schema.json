@@ -1,0 +1,272 @@
+{
+  "poll_interval": {
+    "description": "私信轮询间隔（秒）。抖音网页版接口有频率限制，建议不低于 15",
+    "type": "int",
+    "default": 20,
+    "hint": "数字越小越灵敏，但容易被风控"
+  },
+  "reply_enabled": {
+    "description": "启用自动回复：收到新私信时用 LLM 生成回复并发出",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后只监听记录，不回复"
+  },
+  "max_reply_len": {
+    "description": "单条回复最大字数，超出自动截断",
+    "type": "int",
+    "default": 500,
+    "hint": "抖音私信单条有长度限制"
+  },
+  "bridge_enabled": {
+    "description": "启用互通桥联动：抖音消息写入 bridge 统一消息流，与其他平台共用一条对话流",
+    "type": "bool",
+    "default": true,
+    "hint": "需已安装 astrbot_plugin_bridge"
+  },
+  "auto_start": {
+    "description": "插件加载后自动启动监听（无需手动发指令）",
+    "type": "bool",
+    "default": true,
+    "hint": "若未登录会自动等待扫码"
+  },
+  "video_auto_analyze": {
+    "description": "私信里收到抖音视频链接时，自动解析并调用视觉模型识别画面内容",
+    "type": "bool",
+    "default": true,
+    "hint": "需要配置可用的视觉模型"
+  },
+  "image_auto_analyze": {
+    "description": "私信里收到图片时，自动下载并调用视觉模型识别图片内容",
+    "type": "bool",
+    "default": false,
+    "hint": "需要配置可用的视觉模型，识别结果会随回复一并说明"
+  },
+  "image_auto_convert": {
+    "description": "识别前自动把 GIF/WebP 等模型不支持的图片格式转为 PNG（GIF 取第一帧）",
+    "type": "bool",
+    "default": true,
+    "hint": "Gemini 等模型不支持 image/gif，开启后表情包也能正常识别"
+  },
+  "whitelist_enabled": {
+    "description": "会话白名单：开启后只对白名单里的会话自动回复，其他会话只记录不打扰",
+    "type": "bool",
+    "default": false,
+    "hint": "白名单为空时视为全部放行"
+  },
+  "whitelist_sessions": {
+    "description": "会话白名单列表（逗号分隔的会话昵称/ID），仅 whitelist_enabled 开启时生效",
+    "type": "string",
+    "default": "",
+    "hint": "如：张三,李四,12345678"
+  },
+  "keyword_whitelist_enabled": {
+    "description": "关键词白名单：开启后只对包含指定关键词的消息自动回复",
+    "type": "bool",
+    "default": false,
+    "hint": "命中任意一个关键词即回复"
+  },
+  "keyword_whitelist": {
+    "description": "关键词列表（逗号分隔），仅 keyword_whitelist_enabled 开启时生效",
+    "type": "string",
+    "default": "",
+    "hint": "如：在吗,你好,视频,价格"
+  },
+  "msg_archive": {
+    "description": "消息记录本地存档：收到的私信和回复都写入本地数据库，方便回溯",
+    "type": "bool",
+    "default": true,
+    "hint": "存档文件在插件数据目录 messages.db"
+  },
+  "quiet_hours_enabled": {
+    "description": "防打扰时段：开启后在指定时间段内不自动回复（消息仍会记录）",
+    "type": "bool",
+    "default": false,
+    "hint": "配合下面的起止时间使用"
+  },
+  "quiet_hours_start": {
+    "description": "防打扰开始时间（24小时制 HH:MM）",
+    "type": "string",
+    "default": "23:00",
+    "hint": "如 23:00 表示晚上十一点开始"
+  },
+  "quiet_hours_end": {
+    "description": "防打扰结束时间（24小时制 HH:MM）",
+    "type": "string",
+    "default": "08:00",
+    "hint": "如 08:00 表示早上八点结束"
+  },
+  "cookie_auto_refresh": {
+    "description": "自动刷新 Cookie：后台定期检查登录态有效性并重新保存最新 Cookie，防止掉线",
+    "type": "bool",
+    "default": true,
+    "hint": "建议开启，能显著减少重复登录"
+  },
+  "cookie_refresh_interval": {
+    "description": "Cookie 自动刷新间隔（秒）",
+    "type": "int",
+    "default": 3600,
+    "hint": "默认 1 小时检查一次"
+  },
+  "offline_notify": {
+    "description": "掉线自动通知：检测到登录失效时，自动发消息通知你",
+    "type": "bool",
+    "default": true,
+    "hint": "需要配置通知目标"
+  },
+  "notify_target": {
+    "description": "通知目标会话（格式：平台:类型:会话ID，如 aiocqhttp:friend:123456789）",
+    "type": "string",
+    "default": "",
+    "hint": "留空则无法收到掉线/评论监控通知"
+  },
+  "offline_relogin": {
+    "description": "掉线自动重连：检测到掉线时自动用已保存的 Cookie 重新登录，失败才通知",
+    "type": "bool",
+    "default": true,
+    "hint": "重连失败仍会发通知"
+  },
+  "comment_monitor_enabled": {
+    "description": "评论监控：定时抓取指定视频的新评论，有新增时通知你",
+    "type": "bool",
+    "default": false,
+    "hint": "配合监控视频列表使用"
+  },
+  "comment_monitor_videos": {
+    "description": "评论监控的视频链接列表（逗号分隔）",
+    "type": "string",
+    "default": "",
+    "hint": "如：https://v.douyin.com/xxx,https://v.douyin.com/yyy"
+  },
+  "comment_monitor_interval": {
+    "description": "评论监控抓取间隔（秒）",
+    "type": "int",
+    "default": 600,
+    "hint": "默认 10 分钟一次，太频繁容易被风控"
+  },
+  "vision_provider": {
+    "description": "视频画面识别模型：auto=跟随AstrBot聊天模型；siliconflow=硅基流动；openai=任意OpenAI兼容接口",
+    "type": "string",
+    "default": "auto",
+    "hint": "硅基流动无需服务器翻墙，推荐"
+  },
+  "vision_api_key": {
+    "description": "独立视觉模型的 API Key（siliconflow/openai 时必填）",
+    "type": "string",
+    "default": "",
+    "hint": "硅基流动在 platform.siliconflow.cn 申请，格式 sk-xxx"
+  },
+  "vision_base_url": {
+    "description": "独立视觉模型接口地址，留空用硅基流动默认",
+    "type": "string",
+    "default": "",
+    "hint": "如 https://api.siliconflow.cn/v1 或自定义 OpenAI 兼容地址"
+  },
+  "vision_model": {
+    "description": "独立视觉模型名称，留空用硅基流动默认 Qwen2.5-VL-72B-Instruct",
+    "type": "string",
+    "default": "",
+    "hint": "如 Qwen/Qwen2.5-VL-72B-Instruct、Qwen/Qwen2.5-VL-7B-Instruct"
+  },
+  "nurture_enabled": {
+    "description": "互动养号总开关：开启后可通过 /抖音养号 启动模拟真人互动（点赞/评论/关注/收藏/分享）",
+    "type": "bool",
+    "default": true,
+    "hint": "需要有效登录态，关闭后养号指令不可用"
+  },
+  "nurture_duration": {
+    "description": "单次养号默认运行时长（分钟）",
+    "type": "int",
+    "default": 30,
+    "hint": "可在指令里临时指定，如 /抖音养号 60"
+  },
+  "nurture_like_prob": {
+    "description": "点赞概率（0-1，每条视频触发点赞的概率）",
+    "type": "float",
+    "default": 0.3,
+    "hint": "越大互动越频繁，越容易被风控，建议 0.2-0.4"
+  },
+  "nurture_comment_prob": {
+    "description": "评论概率（0-1）",
+    "type": "float",
+    "default": 0.1,
+    "hint": "评论最容易被风控，建议不超过 0.15"
+  },
+  "nurture_follow_prob": {
+    "description": "关注概率（0-1）",
+    "type": "float",
+    "default": 0.05,
+    "hint": "关注动作敏感，建议不超过 0.1"
+  },
+  "nurture_collect_prob": {
+    "description": "收藏概率（0-1）",
+    "type": "float",
+    "default": 0.15,
+    "hint": "建议 0.1-0.25"
+  },
+  "nurture_share_prob": {
+    "description": "分享概率（0-1）",
+    "type": "float",
+    "default": 0.03,
+    "hint": "分享动作最少触发，建议不超过 0.05"
+  },
+  "nurture_categories": {
+    "description": "养号浏览关键词分类（逗号分隔），按这些关键词搜索视频来刷",
+    "type": "string",
+    "default": "",
+    "hint": "如：美食,科技,旅行；留空则刷推荐流"
+  },
+  "nurture_max_likes": {
+    "description": "单次会话最大点赞数，防止刷过头",
+    "type": "int",
+    "default": 50,
+    "hint": "到达上限后本会话不再点赞"
+  },
+  "nurture_max_comments": {
+    "description": "单次会话最大评论数",
+    "type": "int",
+    "default": 15,
+    "hint": "到达上限后本会话不再评论"
+  },
+  "nurture_max_follows": {
+    "description": "单次会话最大关注数",
+    "type": "int",
+    "default": 8,
+    "hint": "关注上限要低，防止被判定机器行为"
+  },
+  "nurture_max_collects": {
+    "description": "单次会话最大收藏数",
+    "type": "int",
+    "default": 20,
+    "hint": "到达上限后本会话不再收藏"
+  },
+  "ai_enabled": {
+    "description": "AI 自动操作总开关：允许 Bot 通过 LLM 工具自动查询/私信/下载抖音内容",
+    "type": "bool",
+    "default": true,
+    "hint": "关闭后 AI 只能查状态不能操作"
+  },
+  "ai_actions": {
+    "description": "AI 允许执行的动作（逗号分隔）：view,dm,download",
+    "type": "string",
+    "default": "view,dm,download",
+    "hint": "view=搜索/看视频评论热榜，dm=私信读发，download=解析下载直链"
+  },
+  "ai_talk_back": {
+    "description": "AI 操作后自动把结果播报回会话",
+    "type": "bool",
+    "default": true,
+    "hint": "开：AI 操作完主动说明结果"
+  },
+  "keepalive_enabled": {
+    "description": "进程级保活：浏览器崩溃/页面卡死时自动重启",
+    "type": "bool",
+    "default": true,
+    "hint": "建议开启，长时间稳定在线"
+  },
+  "keepalive_check_interval": {
+    "description": "保活探活间隔（秒）",
+    "type": "int",
+    "default": 120,
+    "hint": "最小 30 秒"
+  }
+}
