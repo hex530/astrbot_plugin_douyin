@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>抖音私信 Bot · 控制台</title>
-<link rel="stylesheet" href="style.css">
+<script>
+try{var t=localStorage.getItem("dy-theme");if(t==="light"||t==="dark")document.documentElement.dataset.dyTheme=t;}catch(e){}
+</script>
+<link rel="stylesheet" href="style.css?v=20261109f">
 </head>
 <body>
 <div class="bg-glow"></div>
@@ -20,45 +23,51 @@
       </div>
       <div class="logo-text">
         <div class="logo-name">抖音私信 Bot</div>
-        <div class="logo-sub">DOUYIN CONSOLE</div>
+        <div class="logo-sub">DOUYIN · SERVER CONSOLE</div>
       </div>
     </div>
     <nav class="nav">
       <a class="nav-item active" data-page="dashboard">
-        <span class="nav-ico">◎</span>总览
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>总览
+      </a>
+      <a class="nav-item" data-page="link">
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>联动/风控
       </a>
       <a class="nav-item" data-page="dms">
-        <span class="nav-ico">✉</span>私信
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-8.5 8.5 8.9 8.9 0 0 1-4-1L3 21l1.5-4.5a8.4 8.4 0 1 1 16.5-5z"/></svg></span>私信
       </a>
       <a class="nav-item" data-page="search">
-        <span class="nav-ico">⌕</span>搜索
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>搜索
       </a>
       <a class="nav-item" data-page="hot">
-        <span class="nav-ico">🔥</span>热榜
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c2 4 5 5.2 5 9a5 5 0 0 1-10 0c0-2 1-3.2 2-4.2 0 2 1 3.2 2 3.2 0-3-1-5 1-8z"/></svg></span>热榜
       </a>
       <a class="nav-item" data-page="video">
-        <span class="nav-ico">▶</span>视频解析
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9l5 3-5 3V9z"/></svg></span>视频解析
       </a>
       <a class="nav-item" data-page="comments">
-        <span class="nav-ico">💬</span>评论
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></svg></span>评论
       </a>
       <a class="nav-item" data-page="download">
-        <span class="nav-ico">⇩</span>下载直链
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="M8 10l4 4 4-4"/><path d="M5 21h14"/></svg></span>下载直链
       </a>
       <a class="nav-item" data-page="me">
-        <span class="nav-ico">🏠</span>我的主页
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20c0-4 4-6 8-6s8 2 8 6"/><circle cx="12" cy="8" r="4"/></svg></span>我的主页
       </a>
       <a class="nav-item" data-page="user">
-        <span class="nav-ico">👤</span>用户
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="3.5"/><path d="M3 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><circle cx="18" cy="6" r="2.5"/></svg></span>用户
       </a>
       <a class="nav-item" data-page="browser">
-        <span class="nav-ico">🌐</span>远程浏览器
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 4 6 4 9s-1 6-4 9c-3-3-4-6-4-9s1-6 4-9z"/></svg></span>远程浏览器
       </a>
       <a class="nav-item" data-page="settings">
-        <span class="nav-ico">⚙</span>设置
+        <span class="nav-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6V21h-4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H3v-4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.4 7 7.2 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6V3h4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1z"/></svg></span>设置
       </a>
     </nav>
     <div class="sidebar-foot">
+      <button type="button" class="theme-toggle" id="themeToggle" aria-label="切换主题">
+        <span class="tt-ico">☾</span><span class="tt-label">深色模式</span>
+      </button>
       <div class="login-pill" id="loginPill"><span class="dot"></span>检测中</div>
       <div class="ver">v0.5.12</div>
     </div>
@@ -70,6 +79,7 @@
       <div class="page-head">
         <h1>总览</h1>
         <p>抖音分身运行状态一目了然</p>
+        <div class="server-badge"><i></i>服务器端运行</div>
       </div>
       <div class="stat-grid">
         <div class="stat-card">
@@ -143,6 +153,12 @@
           <div class="dm-msgs" id="dm-msgs">
             <div class="empty-hint">点击左侧会话查看聊天记录</div>
           </div>
+          <div class="dm-compose">
+            <input id="dm-send-text" class="text-input" type="text" placeholder="发一条私信…" />
+            <button class="btn primary small" id="btn-dm-send">发送</button>
+            <label class="btn ghost small dm-file-btn" for="dm-image-file">发图</label>
+            <input id="dm-image-file" type="file" accept="image/png,image/jpeg,image/gif" hidden />
+          </div>
         </div>
       </div>
     </section>
@@ -187,8 +203,10 @@
       <div class="search-bar">
         <input id="video-input" type="text" placeholder="粘贴抖音视频链接，如 v.douyin.com/xxx…" />
         <button class="btn primary" id="btn-video">解析</button>
+        <button class="btn ghost" id="btn-video-frames">抽帧识别</button>
       </div>
       <div id="video-result"></div>
+      <div id="video-frames-result"></div>
     </section>
 
     <!-- 评论 -->
@@ -203,6 +221,111 @@
       </div>
       <div class="comment-list" id="comments-result">
         <div class="empty-hint">输入视频链接抓取热门评论</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>回复评论</h2><span class="tag">Guard</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">视频链接</div>
+              <div class="set-desc">要回复的视频</div>
+            </div>
+            <input class="text-input" id="reply-video" type="text" placeholder="https://www.douyin.com/video/…" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">评论关键词</div>
+              <div class="set-desc">匹配包含这个词的评论</div>
+            </div>
+            <input class="text-input" id="reply-target" type="text" placeholder="评论原文片段" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">回复内容</div>
+              <div class="set-desc">60 字以内，不带链接/联系方式；默认 dry-run 只定位不发</div>
+            </div>
+            <input class="text-input" id="reply-text" type="text" placeholder="回复内容" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-reply-comment">回复评论</button>
+        </div>
+        <div class="status-line" id="reply-comment-status"></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>自动回评（低频）</h2>
+          <span class="tag">高风险</span>
+        </div>
+        <p class="panel-desc">
+          只对下面列表里的视频生效。默认 dry-run 只定位不发送；真正发送前建议先看几天日志。
+        </p>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">启用自动回评</div>
+              <div class="set-desc">新评论 → 生成回复 → 风控 → 延迟发送</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="cm-auto-enabled"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">只定位不发送（dry-run）</div>
+              <div class="set-desc">推荐先开；确认每条都能定位到评论再关</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="cm-auto-dry" checked><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">监控视频列表</div>
+              <div class="set-desc">逗号分隔，多个视频链接</div>
+            </div>
+            <input class="text-input" id="cm-auto-videos" type="text" placeholder="https://v.douyin.com/xxx,https://v.douyin.com/yyy" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">抓取间隔（秒）</div>
+              <div class="set-desc">默认 600 秒，太频繁容易风控</div>
+            </div>
+            <input class="num-input" id="cm-auto-interval" type="number" min="120" max="3600" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">每小时 / 每天上限</div>
+              <div class="set-desc">公开评论建议 2-3 条/小时、10 条/天以内</div>
+            </div>
+            <div class="inline-fields">
+              <input class="num-input" id="cm-auto-hour" type="number" min="1" max="10" placeholder="每小时" />
+              <input class="num-input" id="cm-auto-day" type="number" min="1" max="50" placeholder="每天" />
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">发送延迟（秒）</div>
+              <div class="set-desc">生成后随机等一段时间再发，模拟真人</div>
+            </div>
+            <div class="inline-fields">
+              <input class="num-input" id="cm-auto-min" type="number" min="10" max="240" placeholder="最小" />
+              <input class="num-input" id="cm-auto-max" type="number" min="10" max="240" placeholder="最大" />
+            </div>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">评论最短 / 回复最长（字）</div>
+              <div class="set-desc">太短的表情评论不自动回；回复控制在 60 字内</div>
+            </div>
+            <div class="inline-fields">
+              <input class="num-input" id="cm-auto-minlen" type="number" min="1" max="20" placeholder="最短" />
+              <input class="num-input" id="cm-auto-maxlen" type="number" min="10" max="60" placeholder="最长" />
+            </div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-save-comment-auto">保存自动回评设置</button>
+        </div>
+        <div class="save-hint" id="cm-auto-status"></div>
       </div>
     </section>
 
@@ -344,11 +467,133 @@
       </div>
     </section>
 
+    <!-- 联动/风控 -->
+    <section class="page" id="page-link">
+      <div class="page-head">
+        <h1>联动/风控</h1>
+        <p>主人绑定、白名单、每日上限、代理状态；保存后立即生效</p>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">主人绑定</div>
+          <div class="stat-big" id="lk-owner">—</div>
+          <div class="stat-tip" id="lk-owner-tip">发「绑定主人」或填写 sec_uid</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">今日回复</div>
+          <div class="stat-big" id="lk-daily">—</div>
+          <div class="stat-tip">上限 <span id="lk-limit">—</span></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">回复状态</div>
+          <div class="stat-big" id="lk-paused-state">—</div>
+          <div class="stat-tip">暂停后只记录不回复</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">代理</div>
+          <div class="stat-big" id="lk-proxy">—</div>
+          <div class="stat-tip" id="lk-proxy-tip">ladder 状态</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>主人与白名单</h2><span class="tag">Link</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">主人 sec_uid</div>
+              <div class="set-desc">留空则用抖音私信「绑定主人」自动绑定</div>
+            </div>
+            <input class="text-input" id="lk-owner-sec" type="text" placeholder="MS4wLjAB…" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">主人昵称</div>
+              <div class="set-desc">绑定后显示，方便确认</div>
+            </div>
+            <input class="text-input" id="lk-owner-name" type="text" placeholder="你的抖音昵称" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">白名单 sec_uid</div>
+              <div class="set-desc">逗号分隔；这些人也会回复，但不注入主人记忆</div>
+            </div>
+            <input class="text-input" id="lk-white-sec" type="text" placeholder="sec_uid1, sec_uid2" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">白名单昵称</div>
+              <div class="set-desc">逗号分隔；sec_uid 未捕获时兜底</div>
+            </div>
+            <input class="text-input" id="lk-white-name" type="text" placeholder="昵称1, 昵称2" />
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>风控</h2><span class="tag">Risk</span></div>
+        <div class="set-group">
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">暂停回复</div>
+              <div class="set-desc">验证码/风控期建议暂停；消息仍会记录</div>
+            </div>
+            <label class="switch"><input type="checkbox" id="lk-paused"><span></span></label>
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">每日回复上限</div>
+              <div class="set-desc">主人+白名单合计，默认 20</div>
+            </div>
+            <input class="num-input" id="lk-daily-limit" type="number" min="1" max="200" />
+          </div>
+          <div class="set-row">
+            <div class="set-info">
+              <div class="set-title">最小回复间隔（秒）</div>
+              <div class="set-desc">两次回复之间至少隔多久，0 不限制</div>
+            </div>
+            <input class="num-input" id="lk-min-interval" type="number" min="0" max="3600" />
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn primary" id="btn-save-link">保存联动/风控</button>
+          <button class="btn ghost" id="btn-refresh-link">刷新</button>
+        </div>
+        <div class="status-line" id="lk-status-line"></div>
+      </div>
+    </section>
+
     <!-- 设置 -->
     <section class="page" id="page-settings">
       <div class="page-head">
         <h1>设置</h1>
         <p>修改后点保存，后台立即生效</p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>多账号档案</h2>
+          <span class="tag">会重启浏览器</span>
+        </div>
+        <p class="panel-desc">
+          保存当前登录态为档案；切换账号会重启浏览器，可能短暂掉线。切换后请确认主人绑定/白名单仍对应当前账号的私信对象。
+        </p>
+        <div class="search-bar">
+          <input id="account-name" type="text" placeholder="给当前账号起名，如：小号黯" />
+          <button class="btn primary" id="btn-account-save">保存当前账号</button>
+        </div>
+        <div id="account-list" class="account-list">
+          <div class="empty-hint">加载中…</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>视频分享池</h2>
+          <span class="tag">/抖音分享</span>
+        </div>
+        <p class="panel-desc">
+          关键词搜索可能被抖音验证码拦截；这里每行一个视频链接，`/抖音分享` 会随机挑一个发给当前会话。
+        </p>
+        <textarea class="text-input share-pool-input" id="in-share-pool" rows="4" placeholder="https://www.douyin.com/video/..."></textarea>
       </div>
       <div class="panel">
         <div class="set-group">
@@ -597,6 +842,6 @@
 </div>
 
 <div id="toast-box"></div>
-<script src="app.js"></script>
+<script src="app.js?v=20261109f"></script>
 </body>
 </html>

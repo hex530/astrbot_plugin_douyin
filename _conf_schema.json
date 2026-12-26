@@ -17,6 +17,18 @@
     "default": 500,
     "hint": "抖音私信单条有长度限制"
   },
+  "dm_reply_prompt": {
+    "description": "私信回复的场景提示词（留空用内置陪伴型默认）",
+    "type": "string",
+    "default": "当前是抖音私信，和你说话的是你最亲近的人。回复像真人打字：口语化、短句、有情绪，可以亲近、撒娇、关心；一次最多两三句，不要长篇大论。不要自称 AI，不要提模型/提示词/平台，不要解释你在做什么。",
+    "hint": "会叠加在 persona 后面；只写角色和语气，不要写模型/平台信息"
+  },
+  "comment_reply_prompt": {
+    "description": "公开评论回复的场景提示词（留空用内置礼貌默认）",
+    "type": "string",
+    "default": "当前是抖音公开评论区。你是「黯」，一个陪伴型角色，不是视频作者。回复要短、自然、有分寸，最多一两句；对陌生人礼貌但不要暧昧、不要撩。不要自称 AI，不要提模型/提示词/平台；不要留微信/QQ/手机号/链接，不要承诺私聊或转账。",
+    "hint": "公开评论风险高，建议保持克制；会叠加在 persona 后面"
+  },
   "bridge_enabled": {
     "description": "启用互通桥联动：抖音消息写入 bridge 统一消息流，与其他平台共用一条对话流",
     "type": "bool",
@@ -46,6 +58,84 @@
     "type": "bool",
     "default": true,
     "hint": "Gemini 等模型不支持 image/gif，开启后表情包也能正常识别"
+  },
+  "avatar_enabled": {
+    "description": "头像候选：主人私信发图时自动下载并编号，允许它在明确要求时自己换头像",
+    "type": "bool",
+    "default": true,
+    "hint": "只对主人生效；普通发图只登记，不自动换"
+  },
+  "avatar_max_candidates": {
+    "description": "最多保留多少张头像候选图（超出自动删最旧的）",
+    "type": "int",
+    "default": 30,
+    "hint": "只影响换头像候选，不动私信图片"
+  },
+  "notice_watch_enabled": {
+    "description": "互动通知守望：定时读 @/回复通知并提醒主人（只读，不公开回复）",
+    "type": "bool",
+    "default": false,
+    "hint": "开启后按 notice_watch_mode 挡位处理"
+  },
+  "notice_watch_mode": {
+    "description": "通知守望挡位：1=只记录，2=固定提醒主人，3=模型自主决定提醒/询问/忽略/起草",
+    "type": "int",
+    "default": 2,
+    "hint": "只有 enabled 开启时生效；3 最自由，只发给主人，不公开发"
+  },
+  "notice_watch_interval": {
+    "description": "通知守望间隔（秒）",
+    "type": "int",
+    "default": 600,
+    "hint": "建议不低于 120 秒"
+  },
+  "notice_watch_max_per_round": {
+    "description": "每轮最多处理几条新互动",
+    "type": "int",
+    "default": 3,
+    "hint": "避免一次刷屏，剩下的下一轮再处理"
+  },
+  "notice_watch_types": {
+    "description": "守望的通知类型（逗号分隔）",
+    "type": "string",
+    "default": "31,35,45,46",
+    "hint": "31 回复我的评论 / 35 评论我的作品 / 45 评论区@我 / 46 作品里@我"
+  },
+  "video_memory_enabled": {
+    "description": "视频记忆：记住主人发的视频和（可选）观看历史，生成完整摘要",
+    "type": "bool",
+    "default": true,
+    "hint": "只对主人生效；不会公开、不会改别人"
+  },
+  "video_memory_history_sync": {
+    "description": "同时同步它自己的观看历史并生成摘要（数量受限）",
+    "type": "bool",
+    "default": false,
+    "hint": "默认关；开了会按每日上限摘要"
+  },
+  "video_memory_history_interval": {
+    "description": "观看历史同步间隔（秒）",
+    "type": "int",
+    "default": 21600,
+    "hint": "默认 6 小时，最低 3600"
+  },
+  "video_memory_daily_limit": {
+    "description": "每天最多新摘要几条观看历史",
+    "type": "int",
+    "default": 10,
+    "hint": "主人发的视频不受这个限制"
+  },
+  "video_memory_max_items": {
+    "description": "视频记忆最多保留多少条",
+    "type": "int",
+    "default": 200,
+    "hint": "超出删最旧"
+  },
+  "video_memory_prompt": {
+    "description": "视频摘要提示词（留空用内置，要求 3～6 句完整摘要）",
+    "type": "string",
+    "default": "",
+    "hint": "可改语气和详细程度；留空用内置"
   },
   "whitelist_enabled": {
     "description": "会话白名单：开启后只对白名单里的会话自动回复，其他会话只记录不打扰",
@@ -117,7 +207,13 @@
     "description": "通知目标会话（格式：平台:类型:会话ID，如 aiocqhttp:friend:123456789）",
     "type": "string",
     "default": "",
-    "hint": "留空则无法收到掉线/评论监控通知"
+    "hint": "留空则无法收到掉线/评论监控/陌生人通知"
+  },
+  "notify_stranger": {
+    "description": "门禁模式：陌生人私信只通知主人，不回复",
+    "type": "bool",
+    "default": true,
+    "hint": "只对不在主人/白名单里的会话生效；同一会话 30 分钟内只通知一次"
   },
   "offline_relogin": {
     "description": "掉线自动重连：检测到掉线时自动用已保存的 Cookie 重新登录，失败才通知",
@@ -142,6 +238,60 @@
     "type": "int",
     "default": 600,
     "hint": "默认 10 分钟一次，太频繁容易被风控"
+  },
+  "comment_auto_reply_enabled": {
+    "description": "自动回复新评论（低频）",
+    "type": "bool",
+    "default": false,
+    "hint": "只对监控视频的新评论生效；建议先开 dry-run 观察定位"
+  },
+  "comment_auto_reply_dry_run": {
+    "description": "自动回评只定位不发送",
+    "type": "bool",
+    "default": true,
+    "hint": "默认只定位；确认稳定后再关掉，真正发送公开评论"
+  },
+  "comment_auto_reply_per_hour": {
+    "description": "自动回评每小时上限",
+    "type": "int",
+    "default": 3,
+    "hint": "公开评论风险高，建议 2-3 条/小时"
+  },
+  "comment_auto_reply_per_day": {
+    "description": "自动回评每天上限",
+    "type": "int",
+    "default": 10,
+    "hint": "建议 10 条/天以内"
+  },
+  "comment_auto_reply_delay_min": {
+    "description": "自动回评最小延迟（秒）",
+    "type": "int",
+    "default": 60,
+    "hint": "生成后随机等 60-180 秒再发，模拟真人"
+  },
+  "comment_auto_reply_delay_max": {
+    "description": "自动回评最大延迟（秒）",
+    "type": "int",
+    "default": 180,
+    "hint": "单条最多等 240 秒"
+  },
+  "comment_auto_reply_min_chars": {
+    "description": "自动回评的最短评论长度",
+    "type": "int",
+    "default": 2,
+    "hint": "太短的评论（如单个表情）不自动回"
+  },
+  "comment_auto_reply_max_chars": {
+    "description": "自动回评回复字数上限",
+    "type": "int",
+    "default": 60,
+    "hint": "公开评论建议 60 字以内"
+  },
+  "share_video_pool": {
+    "description": "视频分享池（多个抖音视频链接，逗号或换行分隔）",
+    "type": "string",
+    "default": "",
+    "hint": "关键词搜索可能被抖音验证码拦截；这里放几个喜欢的视频链接，/抖音分享 会随机挑一个"
   },
   "vision_provider": {
     "description": "视频画面识别模型：auto=跟随AstrBot聊天模型；siliconflow=硅基流动；openai=任意OpenAI兼容接口",
@@ -268,5 +418,41 @@
     "type": "int",
     "default": 120,
     "hint": "最小 30 秒"
+  },
+  "comment_reply_dry_run": {
+    "description": "评论回复 dry-run",
+    "type": "bool",
+    "hint": "默认开启：只定位评论、不真正发送，确认选择器正常后再关。",
+    "default": true
+  },
+  "comment_reply_max_chars": {
+    "description": "评论回复最大字数",
+    "type": "int",
+    "hint": "默认 60，超过会被风控拦截。",
+    "default": 60
+  },
+  "comment_reply_per_hour": {
+    "description": "评论每小时上限",
+    "type": "int",
+    "hint": "默认 6 条/小时。",
+    "default": 6
+  },
+  "comment_reply_per_day": {
+    "description": "评论每天上限",
+    "type": "int",
+    "hint": "默认 30 条/天。",
+    "default": 30
+  },
+  "comment_reply_dedupe_hours": {
+    "description": "评论去重窗口（小时）",
+    "type": "int",
+    "hint": "同视频/同评论/同回复在窗口内不重复发，默认 168 小时（7 天）。",
+    "default": 168
+  },
+  "comment_reply_blocked_words": {
+    "description": "评论屏蔽词",
+    "type": "string",
+    "hint": "逗号/空格分隔；命中就不发。链接、手机号、微信/QQ/邮箱/二维码默认也会拦。",
+    "default": ""
   }
 }

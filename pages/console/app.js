@@ -129,6 +129,7 @@ function switchPage(page) {
   });
   window.scrollTo({ top: 0, behavior: "smooth" });
   if (page === "dms" && !convsLoaded) loadConversations();
+  if (page === "settings") loadAccounts();
 }
 
 document.querySelectorAll(".nav-item").forEach((n) => {
@@ -182,6 +183,7 @@ async function loadConfig() {
   const cfg = await api("/config");
   if (!cfg || typeof cfg.poll_interval !== "number") return;
   $("sw-reply").checked = !!cfg.reply_enabled;
+  $("in-share-pool").value = cfg.share_video_pool || "";
   $("sw-bridge").checked = !!cfg.bridge_enabled;
   $("sw-autostart").checked = !!cfg.auto_start;
   $("sw-videoauto").checked = !!cfg.video_auto_analyze;
@@ -205,6 +207,7 @@ async function loadConfig() {
   $("in-nurture-maxcomment").value = cfg.nurture_max_comments || 15;
   $("in-nurture-maxfollow").value = cfg.nurture_max_follows || 8;
   $("in-nurture-maxcollect").value = cfg.nurture_max_collects || 20;
+  loadCommentAutoSettings(cfg);
 }
 
 async function saveConfig() {
@@ -212,6 +215,7 @@ async function saveConfig() {
   btnLoading(btn, true, "保存中…");
   const body = {
     reply_enabled: $("sw-reply").checked,
+    share_video_pool: $("in-share-pool").value.trim(),
     bridge_enabled: $("sw-bridge").checked,
     auto_start: $("sw-autostart").checked,
     video_auto_analyze: $("sw-videoauto").checked,
@@ -245,6 +249,72 @@ async function saveConfig() {
     toast("保存失败", "err");
   }
 }
+
+// ============ 联动/风控 ============
+async function loadLink() {
+  const st = await api("/link_status");
+  if (!st || st.ok === false) {
+    toast("联动状态读取失败", "err");
+    return;
+  }
+  const owner = $("lk-owner");
+  if (!owner) return;
+  owner.textContent = st.owner_sec_uid ? "已绑定" : "未绑定";
+  $("lk-owner-tip").textContent = st.owner_sec_uid
+    ? (st.owner_name ? "昵称：" + st.owner_name : st.owner_sec_uid)
+    : "发「绑定主人」或填写 sec_uid";
+  $("lk-owner-sec").value = st.owner_sec_uid || "";
+  $("lk-owner-name").value = st.owner_name || "";
+  $("lk-white-sec").value = (st.whitelist_sec_uids || []).join(", ");
+  $("lk-white-name").value = (st.whitelist_names || []).join(", ");
+  $("lk-paused").checked = !!st.paused;
+  $("lk-daily").textContent =
+    (st.daily_count || 0) + " / " + (st.daily_limit || 0);
+  $("lk-limit").textContent = st.daily_limit || 0;
+  $("lk-daily-limit").value = st.daily_limit || 20;
+  $("lk-min-interval").value = st.min_interval || 0;
+  $("lk-paused-state").textContent = st.paused ? "已暂停" : "运行中";
+  $("lk-proxy").textContent = st.ladder_enabled ? "已开启" : "未开启";
+  $("lk-proxy-tip").textContent = st.ladder_proxy || "ladder 未启用";
+  $("lk-status-line").textContent =
+    "回复开关：" + (st.reply_enabled ? "开" : "关") +
+    "；轮询：" + (st.poll_interval || 0) + "s" +
+    "；互通桥：" + (st.bridge_enabled ? "开" : "关") +
+    (st.ladder_updated_at ? "；代理更新：" + st.ladder_updated_at : "");
+}
+
+async function saveLink() {
+  const btn = $("btn-save-link");
+  btnLoading(btn, true, "保存中…");
+  const body = {
+    owner_sec_uid: $("lk-owner-sec").value.trim(),
+    owner_name: $("lk-owner-name").value.trim(),
+    whitelist_sec_uids: $("lk-white-sec").value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    whitelist_names: $("lk-white-name").value
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean),
+    paused: $("lk-paused").checked,
+    daily_limit: parseInt($("lk-daily-limit").value, 10) || 20,
+    min_interval: parseInt($("lk-min-interval").value, 10) || 0,
+  };
+  const res = await post("/link_save", body);
+  btnLoading(btn, false);
+  if (res && res.ok) {
+    toast(res.message || "已保存");
+    loadLink();
+  } else {
+    toast((res && res.message) || "保存失败", "err");
+  }
+}
+
+const btnSaveLink = $("btn-save-link");
+if (btnSaveLink) btnSaveLink.addEventListener("click", saveLink);
+const btnRefreshLink = $("btn-refresh-link");
+if (btnRefreshLink) btnRefreshLink.addEventListener("click", loadLink);
 
 // ============ 扫码登录 ============
 let qrPolling = false;
@@ -500,6 +570,32 @@ async function parseVideo() {
   }
 }
 
+// ============ 视频抽帧识别 ============
+async function parseVideoFrames() {
+  const url = $("video-input").value.trim();
+  if (!url) { toast("请粘贴视频链接", "warn"); return; }
+  const box = $("video-frames-result");
+  box.innerHTML = '<div class="empty-hint">下载视频、抽帧、识别中，可能 20-60 秒…</div>';
+  const btn = $("btn-video-frames");
+  btnLoading(btn, true, "识别中…");
+  const res = await api("/video_frames?url=" + encodeURIComponent(url));
+  btnLoading(btn, false);
+  if (!res || !res.ok) {
+    box.innerHTML = '<div class="empty-hint">抽帧识别失败：' + escapeHtml((res && res.message) || "未知错误") + '</div>';
+    return;
+  }
+  const frames = (res.frames || []).map((src, i) =>
+    `<img class="frame-thumb" src="${src}" alt="第${i + 1}帧" />`
+  ).join("");
+  box.innerHTML = `<div class="video-card">
+    <div class="vc-body">
+      <div class="vc-title">🎞 ${escapeHtml(res.title || "抖音视频")} · 抽帧识别</div>
+      <div class="frame-grid">${frames}</div>
+      <div class="vc-vision">${escapeHtml(res.analysis || "").replace(/\n/g, "<br>")}</div>
+    </div>
+  </div>`;
+}
+
 // ============ 下载直链 ============
 async function parseDownload() {
   const url = $("download-input").value.trim();
@@ -550,6 +646,81 @@ async function loadComments() {
     const content = escapeHtml(c.content || c.raw || "");
     return `<div class="comment-item">${content}</div>`;
   }).join("");
+}
+
+async function replyComment() {
+  const videoUrl = $("reply-video").value.trim();
+  const target = $("reply-target").value.trim();
+  const text = $("reply-text").value.trim();
+  const hint = $("reply-comment-status");
+  if (!videoUrl || !target || !text) {
+    toast("视频链接/评论关键词/回复内容都要填", "warn");
+    return;
+  }
+  const btn = $("btn-reply-comment");
+  btnLoading(btn, true, "回复中…");
+  const res = await post("/reply_comment", {
+    video_url: videoUrl,
+    target_text: target,
+    reply_text: text,
+  });
+  btnLoading(btn, false);
+  const msg = (res && (res.message || res.error)) || "未知结果";
+  if (hint) {
+    hint.textContent = (res && res.dry_run ? "[dry-run] " : "") + msg;
+  }
+  toast(msg, res && res.ok ? "ok" : "err");
+}
+
+const btnReplyComment = $("btn-reply-comment");
+if (btnReplyComment) {
+  btnReplyComment.addEventListener("click", replyComment);
+}
+
+function loadCommentAutoSettings(cfg) {
+  if (!$("cm-auto-enabled")) return;
+  $("cm-auto-enabled").checked = !!cfg.comment_auto_reply_enabled;
+  $("cm-auto-dry").checked = cfg.comment_auto_reply_dry_run !== false;
+  $("cm-auto-videos").value = cfg.comment_monitor_videos || "";
+  $("cm-auto-interval").value = cfg.comment_monitor_interval || 600;
+  $("cm-auto-hour").value = cfg.comment_auto_reply_per_hour || 3;
+  $("cm-auto-day").value = cfg.comment_auto_reply_per_day || 10;
+  $("cm-auto-min").value = cfg.comment_auto_reply_delay_min || 60;
+  $("cm-auto-max").value = cfg.comment_auto_reply_delay_max || 180;
+  $("cm-auto-minlen").value = cfg.comment_auto_reply_min_chars || 2;
+  $("cm-auto-maxlen").value = cfg.comment_auto_reply_max_chars || 60;
+}
+
+async function saveCommentAuto() {
+  const btn = $("btn-save-comment-auto");
+  const hint = $("cm-auto-status");
+  btnLoading(btn, true, "保存中…");
+  const body = {
+    comment_monitor_videos: $("cm-auto-videos").value.trim(),
+    comment_monitor_interval: parseInt($("cm-auto-interval").value, 10) || 600,
+    comment_auto_reply_enabled: $("cm-auto-enabled").checked,
+    comment_auto_reply_dry_run: $("cm-auto-dry").checked,
+    comment_auto_reply_per_hour: parseInt($("cm-auto-hour").value, 10) || 3,
+    comment_auto_reply_per_day: parseInt($("cm-auto-day").value, 10) || 10,
+    comment_auto_reply_delay_min: parseInt($("cm-auto-min").value, 10) || 60,
+    comment_auto_reply_delay_max: parseInt($("cm-auto-max").value, 10) || 180,
+    comment_auto_reply_min_chars: parseInt($("cm-auto-minlen").value, 10) || 2,
+    comment_auto_reply_max_chars: parseInt($("cm-auto-maxlen").value, 10) || 60,
+  };
+  const res = await post("/config", body);
+  btnLoading(btn, false);
+  if (res && res.ok) {
+    if (hint) hint.textContent = "已保存；下一轮评论监控生效";
+    toast("自动回评设置已保存");
+  } else {
+    if (hint) hint.textContent = (res && res.error) || "保存失败";
+    toast("保存失败", "err");
+  }
+}
+
+const btnSaveCommentAuto = $("btn-save-comment-auto");
+if (btnSaveCommentAuto) {
+  btnSaveCommentAuto.addEventListener("click", saveCommentAuto);
 }
 
 // ============ 用户主页 ============
@@ -688,14 +859,18 @@ async function loadMyActivity() {
 
 async function renameMe() {
   const cur = ($("me-profile").querySelector(".user-name") || {}).textContent || "";
-  const newName = prompt("输入新昵称：", cur || "");
+  const newName = prompt("输入新昵称（最多 20 字）：", cur || "");
   if (!newName || !newName.trim()) return;
+  if (newName.trim().length > 20) {
+    toast("昵称最多 20 个字", "err");
+    return;
+  }
   const btn = $("btn-me-rename");
   btnLoading(btn, true, "改中…");
   const res = await post("/update_profile", { nickname: newName.trim() });
   btnLoading(btn, false);
   if (res && res.ok) {
-    toast("昵称已修改，重新抓取资料");
+    toast(res.message || "昵称已修改，重新抓取资料");
     meLoaded = false;
     loadMyProfile();
   } else {
@@ -782,6 +957,163 @@ function backToList() {
   $("dm-list").classList.remove("hidden");
 }
 
+async function sendDmText() {
+  const input = $("dm-send-text");
+  const text = (input.value || "").trim();
+  if (!text) return;
+  if (!currentConv) { toast("先打开一个会话", "warn"); return; }
+  const btn = $("btn-dm-send");
+  btnLoading(btn, true, "发送中…");
+  const res = await post("/send", { text, conversation: currentConv });
+  btnLoading(btn, false);
+  if (res && res.ok) {
+    input.value = "";
+    toast("已发送");
+    loadMessages(currentConv);
+  } else {
+    toast((res && res.message) || "发送失败", "err");
+  }
+}
+
+async function sendDmImage(file) {
+  if (!file) return;
+  if (!currentConv) { toast("先打开一个会话", "warn"); return; }
+  if (file.size > 20 * 1024 * 1024) {
+    toast("图片超过 20MB", "err");
+    return;
+  }
+  const btn = document.querySelector(".dm-file-btn");
+  btnLoading(btn, true, "上传中…");
+  const reader = new FileReader();
+  reader.onload = async () => {
+    const data = String(reader.result || "");
+    const b64 = data.includes(",") ? data.split(",")[1] : data;
+    const res = await post("/send_image", {
+      data_b64: b64,
+      filename: file.name || "upload.png",
+      conversation: currentConv,
+    });
+    btnLoading(btn, false);
+    if (res && res.ok) {
+      toast("图片已发送");
+      loadMessages(currentConv);
+    } else {
+      toast((res && res.message) || "图片发送失败", "err");
+    }
+  };
+  reader.onerror = () => {
+    btnLoading(btn, false);
+    toast("读取图片失败", "err");
+  };
+  reader.readAsDataURL(file);
+}
+
+const btnDmSend = $("btn-dm-send");
+if (btnDmSend) btnDmSend.addEventListener("click", sendDmText);
+const dmSendText = $("dm-send-text");
+if (dmSendText) {
+  dmSendText.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendDmText();
+    }
+  });
+}
+const dmImageFile = $("dm-image-file");
+if (dmImageFile) {
+  dmImageFile.addEventListener("change", () => {
+    const file = dmImageFile.files && dmImageFile.files[0];
+    sendDmImage(file);
+    dmImageFile.value = "";
+  });
+}
+
+// ============ 多账号 ============
+async function loadAccounts() {
+  const box = $("account-list");
+  if (!box) return;
+  box.innerHTML = '<div class="empty-hint">加载中…</div>';
+  const res = await api("/accounts");
+  const list = (res && res.accounts) || [];
+  if (!list.length) {
+    box.innerHTML = '<div class="empty-hint">还没有账号档案；先给当前账号起名保存</div>';
+    return;
+  }
+  box.innerHTML = list.map((a) => {
+    const name = encodeURIComponent(a.name || "");
+    const when = a.saved_at ? new Date(a.saved_at * 1000).toLocaleString() : "";
+    return `<div class="account-item${a.active ? " active" : ""}">
+      <div class="account-info">
+        <div class="account-name">${escapeHtml(a.name)}${a.active ? ' <span class="tag cyan">当前</span>' : ""}</div>
+        <div class="account-meta">${escapeHtml(a.nickname || "未记录昵称")} ${escapeHtml(when)}</div>
+      </div>
+      <div class="btn-row">
+        <button class="btn small" data-acc-switch="${name}">切换</button>
+        <button class="btn small danger" data-acc-del="${name}">删除</button>
+      </div>
+    </div>`;
+  }).join("");
+  box.querySelectorAll("[data-acc-switch]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      switchAccount(decodeURIComponent(btn.dataset.accSwitch), btn)
+    );
+  });
+  box.querySelectorAll("[data-acc-del]").forEach((btn) => {
+    btn.addEventListener("click", () =>
+      deleteAccount(decodeURIComponent(btn.dataset.accDel), btn)
+    );
+  });
+}
+
+async function saveAccount() {
+  const input = $("account-name");
+  const name = (input.value || "").trim();
+  if (!name) { toast("先给账号起个名字", "warn"); return; }
+  const btn = $("btn-account-save");
+  btnLoading(btn, true, "保存中…");
+  const res = await post("/accounts/save", { name });
+  btnLoading(btn, false);
+  toast((res && res.message) || (res && res.ok ? "已保存" : "保存失败"), res && res.ok ? "ok" : "err");
+  if (res && res.ok) { input.value = ""; loadAccounts(); }
+}
+
+async function switchAccount(name, btn) {
+  if (btn && btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1";
+    const old = btn.textContent;
+    btn.textContent = "再点确认";
+    setTimeout(() => {
+      btn.dataset.armed = "";
+      btn.textContent = old;
+    }, 3000);
+    return;
+  }
+  toast("正在切换账号，浏览器会重启…", "warn");
+  const res = await post("/accounts/switch", { name });
+  toast((res && res.message) || (res && res.ok ? "已切换" : "切换失败"), res && res.ok ? "ok" : "err");
+  refreshStatus(true);
+  loadAccounts();
+}
+
+async function deleteAccount(name, btn) {
+  if (btn && btn.dataset.armed !== "1") {
+    btn.dataset.armed = "1";
+    const old = btn.textContent;
+    btn.textContent = "再点删除";
+    setTimeout(() => {
+      btn.dataset.armed = "";
+      btn.textContent = old;
+    }, 3000);
+    return;
+  }
+  const res = await post("/accounts/delete", { name });
+  toast((res && res.message) || (res && res.ok ? "已删除" : "删除失败"), res && res.ok ? "ok" : "err");
+  loadAccounts();
+}
+
+const btnAccountSave = $("btn-account-save");
+if (btnAccountSave) btnAccountSave.addEventListener("click", saveAccount);
+
 // ============ 初始化 ============
 $("btn-qr").addEventListener("click", genQr);
 $("btn-qr-close").addEventListener("click", hideQr);
@@ -828,6 +1160,7 @@ $("btn-search").addEventListener("click", doSearch);
 $("search-input").addEventListener("keydown", (e) => { if (e.key === "Enter") doSearch(); });
 $("btn-hot-refresh").addEventListener("click", loadHot);
 $("btn-video").addEventListener("click", parseVideo);
+$("btn-video-frames").addEventListener("click", parseVideoFrames);
 $("video-input").addEventListener("keydown", (e) => { if (e.key === "Enter") parseVideo(); });
 $("btn-download").addEventListener("click", parseDownload);
 $("download-input").addEventListener("keydown", (e) => { if (e.key === "Enter") parseDownload(); });
@@ -1266,6 +1599,9 @@ switchPage = function (page) {
   if (page === "me" && typeof initMePage === "function") {
     try { initMePage(); } catch (e) {}
   }
+  if (page === "link" && typeof loadLink === "function") {
+    try { loadLink(); } catch (e) {}
+  }
   if (page === "browser") {
     brwStartPoll();
     brwShot();
@@ -1280,7 +1616,35 @@ window.addEventListener("hashchange", () => {
 });
 if (location.hash === "#browser") switchPage("browser");
 
+// 主题切换（沙箱 iframe 里 localStorage 可能被禁，失败就只做本次会话）
+function initTheme() {
+  const root = document.documentElement;
+  const btn = $("themeToggle");
+  const label = btn ? btn.querySelector(".tt-label") : null;
+  const icon = btn ? btn.querySelector(".tt-ico") : null;
+  function apply(theme) {
+    root.dataset.dyTheme = theme;
+    if (label) label.textContent = theme === "light" ? "浅色模式" : "深色模式";
+    if (icon) icon.textContent = theme === "light" ? "☀" : "☾";
+    if (btn) btn.setAttribute("aria-pressed", theme === "light" ? "true" : "false");
+  }
+  let theme = "dark";
+  try {
+    const saved = localStorage.getItem("dy-theme");
+    if (saved === "light" || saved === "dark") theme = saved;
+  } catch (e) {}
+  apply(theme);
+  if (btn) {
+    btn.addEventListener("click", () => {
+      theme = root.dataset.dyTheme === "light" ? "dark" : "light";
+      apply(theme);
+      try { localStorage.setItem("dy-theme", theme); } catch (e) {}
+    });
+  }
+}
+
 // 首屏初始化
+initTheme();
 refreshStatus(true);
 loadConfig();
 checkDeps();

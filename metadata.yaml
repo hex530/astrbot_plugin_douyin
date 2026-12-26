@@ -2,9 +2,10 @@ name: astrbot_plugin_douyin
 display_name: 抖音私信 Bot
 author: 黯渊
 desc: 抖音私信监听 + LLM 自动回复 + 多模态识别（视频/图片，GIF/WebP 等格式自动转 PNG）+ 作品/搜索/评论/热榜 + 互通桥联动 + WUI 内嵌远程浏览器（真浏览器实时画面，点击拖动过滑块，自动抓 Cookie）+ Cookie 自动续期/掉线通知/白名单/防打扰
-version: 0.5.12
+version: 0.5.15
 repo: ""
 help: |
+  首次安装会自动补齐缺少的 Python 依赖；首次启动若缺浏览器，会自动下载 Playwright Chromium（需要联网，可能要等几分钟）。
   插件启动后自动后台监听抖音私信，新消息触发 LLM 回复。
   收到抖音视频链接会自动解析并识别画面内容（支持硅基流动等独立视觉模型）。
   可以查看私信对方的最新作品、主页资料、视频评论、热搜榜，搜索视频、解析下载直链。
@@ -25,11 +26,20 @@ help: |
   - poll_interval：私信轮询间隔秒数，默认 20
   - reply_enabled：是否自动回复，默认 true
   - max_reply_len：单条回复最大字数，默认 500
+  - dm_reply_prompt：私信场景提示词（留空用内置陪伴型默认）
+  - comment_reply_prompt：公开评论场景提示词（留空用内置礼貌默认）
   - bridge_enabled：是否写入互通桥统一消息流，默认 true
   - auto_start：插件加载后自动启动监听，默认 true
   - video_auto_analyze：私信视频链接自动识别，默认 true
   - image_auto_analyze：私信图片自动识别，默认 false
   - image_auto_convert：识别前自动把 GIF/WebP 等转 PNG（默认开，GIF 取第一帧）
+  - avatar_enabled：主人私信发图自动登记为头像候选，明确要求时可自己换头像（默认开）
+  - avatar_max_candidates：头像候选最多保留多少张，超出删最旧（默认 30）
+  - notice_watch_enabled / notice_watch_mode：互动通知守望开关和挡位（1记录 / 2提醒 / 3模型自主）
+  - notice_watch_interval / notice_watch_max_per_round / notice_watch_types：守望间隔、每轮上限、通知类型
+  - video_memory_enabled：视频记忆开关，记住主人发的视频并生成完整摘要（默认开）
+  - video_memory_history_sync / video_memory_history_interval / video_memory_daily_limit：观看历史同步（默认关）
+  - video_memory_max_items / video_memory_prompt：最多保留条数、摘要提示词
   - whitelist_enabled / whitelist_sessions：会话白名单，默认关
   - keyword_whitelist_enabled / keyword_whitelist：关键词白名单，默认关
   - quiet_hours_enabled / quiet_hours_start / quiet_hours_end：防打扰时段，默认关
@@ -53,3 +63,6 @@ help: |
   - nurture_categories：浏览关键词分类（逗号分隔），留空刷推荐流
   - nurture_max_likes / nurture_max_comments / nurture_max_follows / nurture_max_collects：单次会话互动上限，默认 50/15/8/20
 
+pages:
+  - name: console
+    title: 抖音私信 Bot

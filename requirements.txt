@@ -1,0 +1,5 @@
+# External packages used directly by this plugin.
+# Pillow and Starlette are also provided by AstrBot's own requirements.
+playwright>=1.40.0,<2.0.0
+pillow>=10.0.0
+starlette>=0.0.0

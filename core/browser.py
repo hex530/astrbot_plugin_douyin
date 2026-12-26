@@ -12,10 +12,14 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import os
+import re
+import shutil
 import tempfile
+import time
 from pathlib import Path
 from typing import Optional
 
@@ -77,11 +81,16 @@ class BrowserManager:
         self._data_dir = Path(data_dir)
         self._headless = headless
         self._storage_path = self._data_dir / "douyin_storage.json"
+        # 固定 profile 目录：保留浏览器指纹、缓存、localStorage 和 IndexedDB。
+        # 之前每次 start() 都用 tempfile.mkdtemp，抖音会把每次重启当成新设备。
+        self._profile_dir = self._data_dir / "browser_profile"
         self._playwright: Optional[Playwright] = None
         self._browser: Optional[Browser] = None
         self._context: Optional[BrowserContext] = None
         self._page: Optional[Page] = None
         self._pages: list = []  # 所有已打开页面（含 popup），按打开顺序
+        # 启停互斥：保活、登录、卸载可能同时要求启停浏览器，不能并发开两份。
+        self._lifecycle_lock = asyncio.Lock()
 
     # ── 属性 ────────────────────────────────────────────────────────
     @property
@@ -123,8 +132,122 @@ class BrowserManager:
     def _storage_state_path(self) -> Path:
         return self._storage_path
 
+    # ── 多账号档案 ──────────────────────────────────────────────
+    @property
+    def accounts_dir(self) -> Path:
+        path = self._data_dir / "accounts"
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+
+    @staticmethod
+    def _clean_account_name(name: str) -> str:
+        name = re.sub(r"[^\w\u4e00-\u9fa5\-]", "_", str(name or "").strip())
+        return name[:32].strip("._-")
+
+    def _account_path(self, name: str) -> Path:
+        return self.accounts_dir / (self._clean_account_name(name) + ".json")
+
+    def _account_meta_path(self, name: str) -> Path:
+        return self.accounts_dir / (self._clean_account_name(name) + ".meta.json")
+
+    @staticmethod
+    def _file_hash(path: Path) -> str:
+        try:
+            return hashlib.sha256(path.read_bytes()).hexdigest()
+        except Exception:
+            return ""
+
+    def list_accounts(self) -> list[dict]:
+        current_hash = self._file_hash(self._storage_path)
+        out = []
+        for path in self.accounts_dir.glob("*.json"):
+            if path.name.endswith(".meta.json"):
+                continue
+            meta = {}
+            try:
+                meta = json.loads(
+                    self._account_meta_path(path.stem).read_text(encoding="utf-8")
+                )
+            except Exception:
+                meta = {}
+            try:
+                stat = path.stat()
+            except Exception:
+                continue
+            out.append({
+                "name": path.stem,
+                "size": stat.st_size,
+                "saved_at": meta.get("saved_at") or int(stat.st_mtime),
+                "nickname": meta.get("nickname") or "",
+                "sec_uid": meta.get("sec_uid") or "",
+                "active": bool(current_hash and self._file_hash(path) == current_hash),
+            })
+        out.sort(key=lambda x: x.get("saved_at") or 0, reverse=True)
+        return out
+
+    def save_account(self, name: str, meta: Optional[dict] = None) -> tuple[bool, str]:
+        name = self._clean_account_name(name)
+        if not name:
+            return False, "账号名不能为空"
+        if not self._storage_path.is_file():
+            return False, "当前没有登录态可保存"
+        try:
+            shutil.copy2(self._storage_path, self._account_path(name))
+            payload = dict(meta or {})
+            payload["saved_at"] = int(time.time())
+            self._account_meta_path(name).write_text(
+                json.dumps(payload, ensure_ascii=False, indent=2),
+                encoding="utf-8",
+            )
+            return True, f"已保存账号档案：{name}"
+        except Exception as exc:
+            return False, f"保存账号失败：{exc}"
+
+    async def switch_account(self, name: str) -> tuple[bool, str]:
+        name = self._clean_account_name(name)
+        path = self._account_path(name)
+        if not path.is_file():
+            return False, f"账号档案不存在：{name}"
+        try:
+            await self._safe_stop()
+            shutil.copy2(path, self._storage_path)
+            await self.start()
+            ok = await self.verify_online()
+            if not ok:
+                return False, "切换后登录态校验失败，请重新扫码或 Cookie 登录"
+            return True, f"已切换到账号：{name}"
+        except Exception as exc:
+            return False, f"切换账号失败：{exc}"
+
+    def delete_account(self, name: str) -> tuple[bool, str]:
+        name = self._clean_account_name(name)
+        if not name:
+            return False, "账号名不能为空"
+        removed = False
+        for path in (self._account_path(name), self._account_meta_path(name)):
+            try:
+                if path.is_file():
+                    path.unlink()
+                    removed = True
+            except Exception:
+                continue
+        return (True, f"已删除账号档案：{name}") if removed else (False, "账号档案不存在")
+
     # ── 生命周期 ────────────────────────────────────────────────────
     async def start(self) -> None:
+        """启动浏览器；并发调用只会启动一次。"""
+        async with self._lifecycle_lock:
+            if self._page is not None:
+                return
+            if self._context is not None or self._playwright is not None:
+                await self._safe_stop()
+            try:
+                await self._start_inner()
+            except Exception:
+                await self._safe_stop()
+                raise
+
+    async def _start_inner(self) -> None:
         """启动浏览器并创建 Context，若有登录态则恢复。"""
         self._data_dir.mkdir(parents=True, exist_ok=True)
         self._playwright = await async_playwright().start()
@@ -133,7 +256,8 @@ class BrowserManager:
         if self._headless:
             args.append("--headless=new")
 
-        user_data_dir = tempfile.mkdtemp(prefix="douyin_plugin_")
+        self._profile_dir.mkdir(parents=True, exist_ok=True)
+        user_data_dir = str(self._profile_dir)
         ua = (
             "Mozilla/5.0 (X11; Linux x86_64) "
             "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -205,16 +329,54 @@ class BrowserManager:
         except Exception:
             pass
 
-        # 恢复登录态
-        if self.is_authenticated:
+        # 恢复登录态（cookie + localStorage）
+        await self._restore_storage_state()
+
+    async def _restore_storage_state(self) -> None:
+        """恢复 cookies 和 douyin.com 的 localStorage。
+
+        storage_state 里除了 cookies 还有 origins[].localStorage；旧代码只恢复
+        cookies，抖音的 sessionid/设备标记丢了，重启后很容易被判定新设备。
+        """
+        if not self.is_authenticated:
+            return
+        try:
+            state = json.loads(self._storage_path.read_text(encoding="utf-8"))
+        except Exception as exc:
+            logger.warning(f"登录态读取失败，将重新登录: {exc}")
+            return
+        cookies = state.get("cookies", []) or []
+        if cookies:
             try:
-                state = json.loads(self._storage_path.read_text(encoding="utf-8"))
-                cookies = state.get("cookies", [])
-                if cookies:
-                    await self._context.add_cookies(cookies)
-                    logger.info(f"已恢复 {len(cookies)} 个 cookies")
+                await self._context.add_cookies(cookies)
+                logger.info(f"已恢复 {len(cookies)} 个 cookies")
             except Exception as exc:
-                logger.warning(f"登录态读取失败，将重新登录: {exc}")
+                logger.warning(f"恢复 cookies 失败: {exc}")
+
+        for origin in state.get("origins", []) or []:
+            url = str(origin.get("origin") or "")
+            if "douyin.com" not in url:
+                continue
+            values = {}
+            for item in origin.get("localStorage", []) or []:
+                name = item.get("name")
+                value = item.get("value")
+                if name and value is not None:
+                    values[str(name)] = str(value)
+            if not values:
+                continue
+            payload = json.dumps(values, ensure_ascii=False)
+            script = (
+                "(() => { try { const data = "
+                + payload
+                + "; for (const [k, v] of Object.entries(data)) "
+                "localStorage.setItem(k, v); } catch (e) {} })();"
+            )
+            try:
+                await self._context.add_init_script(script=script)
+                logger.info(f"已恢复 {len(values)} 个 localStorage 项 ({url})")
+            except Exception as exc:
+                logger.warning(f"恢复 localStorage 失败 ({url}): {exc}")
 
     async def ensure_authenticated(self) -> bool:
         """确保登录，返回是否已登录（未登录会进入扫码流程等待）。"""
@@ -282,42 +444,80 @@ class BrowserManager:
     async def _wait_qr_and_screenshot(self, timeout: int = 30) -> str:
         """等待二维码出现并截图，返回截图路径。
 
-        优先对二维码元素区域截图，找不到二维码时抛异常，由上层返回明确错误。
+        抖音登录弹窗可能把二维码放在 iframe/画布里，选择器也常变。
+        优先截二维码元素；找不到元素但弹窗文案在时，整页截图兜底。
         """
         screenshot_path = self._data_dir / "douyin_login_qrcode.png"
         qr_selectors = [
             "img[src*='qrcode']",
             "img[class*='qrcode']",
             "[class*='qrcode'] img",
-            "canvas",
+            "[class*='qr-code'] img",
+            "[class*='qr'] canvas",
+            "[class*='login'] canvas",
             "img[alt*='扫码']",
             "[class*='login'] [class*='code'] img",
-            "[class*='qr-code']",
-            "[class*='qrcode']",
         ]
-        el = None
+        modal_words = ("扫码登录", "打开「抖音APP」", "登录后免费畅享高清视频")
+
         deadline = asyncio.get_event_loop().time() + timeout
-        for qs in qr_selectors:
-            try:
-                remain = max(3, int(deadline - asyncio.get_event_loop().time()))
-                candidate = await self._page.wait_for_selector(qs, timeout=remain * 1000)
-                if candidate:
-                    el = candidate
+        found_el = None
+        saw_modal = False
+        while asyncio.get_event_loop().time() < deadline:
+            for frame in self._page.frames:
+                try:
+                    text = await frame.evaluate(
+                        "() => (document.body ? document.body.innerText : '') || ''"
+                    )
+                except Exception:
+                    text = ""
+                if text and any(word in text for word in modal_words):
+                    saw_modal = True
+                for qs in qr_selectors:
+                    try:
+                        candidate = await frame.query_selector(qs)
+                        if candidate and await candidate.is_visible():
+                            found_el = candidate
+                            break
+                    except Exception:
+                        continue
+                if found_el:
                     break
+            if found_el or saw_modal:
+                break
+            await asyncio.sleep(0.5)
+
+        if found_el is not None:
+            await asyncio.sleep(0.8)
+            try:
+                await found_el.screenshot(path=str(screenshot_path))
+                return str(screenshot_path)
             except Exception:
-                continue
-        if el is None:
-            logger.warning("未检测到二维码元素，扫码流程判定失败")
-            raise RuntimeError("未在页面中找到二维码，可能被抖音风控拦截或页面结构变化")
-        await asyncio.sleep(0.8)
-        try:
-            await el.screenshot(path=str(screenshot_path))
-        except Exception:
+                pass
+
+        if saw_modal:
             try:
                 await self._page.screenshot(path=str(screenshot_path))
+                logger.info("二维码元素未匹配，已用整页截图兜底")
+                return str(screenshot_path)
             except Exception as exc:
-                logger.warning(f"截图失败: {exc}")
-        return str(screenshot_path)
+                logger.warning(f"登录弹窗截图失败: {exc}")
+
+        # 最后再等一会儿：有些弹窗文案和二维码是分步渲染的
+        await asyncio.sleep(2)
+        try:
+            text = await self._page.evaluate(
+                "() => (document.body ? document.body.innerText : '') || ''"
+            )
+            if any(word in text for word in modal_words):
+                await self._page.screenshot(path=str(screenshot_path))
+                logger.info("二维码元素未匹配，已用整页截图兜底（二次）")
+                return str(screenshot_path)
+        except Exception:
+            pass
+
+        logger.warning("未检测到二维码元素，扫码流程判定失败")
+        raise RuntimeError("未在页面中找到二维码，可能被抖音风控拦截或页面结构变化")
 
     async def wait_qr_screenshot(self, timeout: int = 30) -> str:
         """对外：确保登录页二维码已加载并截图（供指令用）。"""
@@ -444,7 +644,7 @@ class BrowserManager:
                 await self._context.clear_cookies()
             except Exception:
                 pass
-            await self._context.add_cookies(cookies)
+            await self._restore_storage_state()
             await self._page.goto(DOUYIN_URL, wait_until="domcontentloaded", timeout=30000)
             await asyncio.sleep(3)
             if await self._check_login_status():
@@ -1106,7 +1306,8 @@ class BrowserManager:
 
     async def close(self) -> None:
         """清理资源。"""
-        await self._safe_stop()
+        async with self._lifecycle_lock:
+            await self._safe_stop()
 
     async def _safe_stop(self) -> None:
         try:
@@ -1128,3 +1329,4 @@ class BrowserManager:
         self._context = None
         self._browser = None
         self._playwright = None
+        self._pages = []
